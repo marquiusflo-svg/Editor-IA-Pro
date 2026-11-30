@@ -527,6 +527,8 @@ export const RemotionRoot: React.FC = () => {
             voiceTrack: Secretos3.SEC3_VOICE,
             handle: "@WoloByte",
             autoSfx: true,
+            theme: "pro",
+            kicker: "SECRETO",
           }}
         />
       </Folder>

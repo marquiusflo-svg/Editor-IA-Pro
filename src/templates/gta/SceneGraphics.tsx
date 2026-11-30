@@ -36,10 +36,63 @@ const useBeats = (cues: GraphicCues) => {
   return {frame, fps, at, pop, ramp, hit};
 };
 
-const Card: React.FC<{children: React.ReactNode; accent: string; bg: string; shake?: number}> = ({children, accent, bg, shake = 0}) => {
+/** Speech intervals (frames relative to the scene) so the narrator's mouth follows the voice. */
+export const TalkContext = React.createContext<[number, number][]>([]);
+const GOLD = "#FFC83D";
+
+/** Stick-figure host who "explains" each illustration: mouth synced to the voice, pointing, blinking. */
+const StickNarrator: React.FC = () => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const pop = spring({frame: frame - 2, fps, config: {damping: 13, stiffness: 150}});
+  const talk = React.useContext(TalkContext);
+  const seg = talk.find(([a, b]) => frame >= a && frame < b + 2);
+  const open = seg ? 0.25 + 0.75 * Math.abs(Math.sin((frame - seg[0]) * 0.85)) : 0;
+  const enter = spring({frame: frame - 6, fps, config: {damping: 13, stiffness: 120}});
+  const bob = Math.sin(frame / 7) * 3 + (seg ? Math.abs(Math.sin(frame / 3)) * -4 : 0);
+  const point = -38 + Math.sin(frame / 9) * 8 + (seg ? Math.sin(frame / 4) * 6 : 0);
+  const blink = frame % 96 > 90 ? 0.15 : 1;
+  const ink = (d: string, w = 9) => (
+    <>
+      <path d={d} stroke="#000" strokeWidth={w + 7} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <path d={d} stroke="#fff" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </>
+  );
+  return (
+    <svg width={238} height={375} viewBox="0 0 190 300" style={{position: "absolute", left: 4, bottom: -10, transform: `translate(${(1 - enter) * -260}px, ${bob}px)`, overflow: "visible", filter: "drop-shadow(0 10px 14px rgba(0,0,0,0.45))"}}>
+      {/* legs */}
+      {ink("M 80 200 L 58 285")}
+      {ink("M 80 200 L 104 285")}
+      {/* body */}
+      {ink("M 80 118 L 80 200", 10)}
+      {/* left arm on hip */}
+      {ink("M 80 140 L 52 172 L 70 196")}
+      {/* right arm pointing to the illustration */}
+      <g transform={`rotate(${point} 80 140)`}>
+        {ink("M 80 140 L 150 140 L 176 132")}
+        <circle cx={180} cy={131} r={7} fill="#fff" stroke="#000" strokeWidth={4} />
+      </g>
+      {/* head */}
+      <circle cx={80} cy={76} r={44} fill="#fff" stroke="#000" strokeWidth={7} />
+      {/* cap with gold brim (WoloByte host) */}
+      <path d="M 40 66 Q 44 30 82 30 Q 118 30 122 62 Z" fill="#111" stroke="#000" strokeWidth={5} />
+      <path d="M 104 60 L 140 58" stroke={GOLD} strokeWidth={9} strokeLinecap="round" />
+      {/* eyes */}
+      <ellipse cx={68} cy={78} rx={6} ry={8 * blink} fill="#000" />
+      <ellipse cx={96} cy={78} rx={6} ry={8 * blink} fill="#000" />
+      {/* mouth: closed smile or open by speech */}
+      {open > 0.05 ? (
+        <ellipse cx={82} cy={100} rx={11} ry={3 + open * 11} fill="#2a0a0a" stroke="#000" strokeWidth={3} />
+      ) : (
+        <path d="M 70 98 Q 82 108 94 98" stroke="#000" strokeWidth={5} fill="none" strokeLinecap="round" />
+      )}
+    </svg>
+  );
+};
+
+const Card: React.FC<{children: React.ReactNode; accent: string; bg: string; shake?: number}> = ({children, bg, shake = 0}) => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const pop = spring({frame: frame - 2, fps, config: {damping: 16, stiffness: 140}});
   const sx = shake * (random(`sx${frame}`) - 0.5) * 18;
   const sy = shake * (random(`sy${frame}`) - 0.5) * 18;
   return (
@@ -50,31 +103,34 @@ const Card: React.FC<{children: React.ReactNode; accent: string; bg: string; sha
         left: (1080 - W) / 2,
         width: W,
         height: H,
-        borderRadius: 44,
+        borderRadius: 36,
         background: bg,
-        border: `6px solid ${accent}`,
-        boxShadow: `0 0 60px ${accent}aa, 14px 14px 0 #000`,
+        border: "3px solid rgba(255,255,255,0.28)",
+        boxShadow: "0 40px 90px rgba(0,0,0,0.65), 0 0 0 1px rgba(0,0,0,0.6)",
         overflow: "hidden",
-        transform: `translate(${sx}px, ${sy}px) scale(${0.55 + 0.45 * pop}) translateY(${(1 - pop) * 90}px)`,
+        transform: `translate(${sx}px, ${sy}px) scale(${0.85 + 0.15 * pop}) translateY(${(1 - pop) * 60}px)`,
         opacity: pop,
       }}
     >
       {children}
-      {/* Glass highlight */}
-      <div style={{position: "absolute", inset: 0, background: "linear-gradient(160deg, rgba(255,255,255,0.14) 0%, transparent 30%)", pointerEvents: "none"}} />
+      {/* Cinematic inner vignette + glass highlight */}
+      <div style={{position: "absolute", inset: 0, background: "radial-gradient(ellipse at 50% 40%, transparent 55%, rgba(0,0,0,0.35) 100%)", pointerEvents: "none"}} />
+      <div style={{position: "absolute", inset: 0, background: "linear-gradient(160deg, rgba(255,255,255,0.10) 0%, transparent 28%)", pointerEvents: "none"}} />
+      <StickNarrator />
       <div
         style={{
           position: "absolute",
-          right: 22,
-          bottom: 18,
+          right: 20,
+          bottom: 16,
           fontFamily: BODY,
           fontWeight: 800,
-          fontSize: 24,
-          letterSpacing: 2,
-          color: "rgba(255,255,255,0.8)",
+          fontSize: 20,
+          letterSpacing: 3,
+          color: GOLD,
           background: "rgba(0,0,0,0.6)",
-          padding: "4px 14px",
-          borderRadius: 10,
+          border: `1px solid ${GOLD}66`,
+          padding: "4px 12px",
+          borderRadius: 8,
         }}
       >
         ILUSTRACIÓN
@@ -1322,7 +1378,13 @@ const Skeeters: React.FC<{cues: GraphicCues}> = ({cues}) => {
   );
 };
 
-export const SceneGraphicView: React.FC<{graphic: SceneGraphic; cues?: GraphicCues}> = ({graphic, cues = {}}) => {
+export const SceneGraphicView: React.FC<{graphic: SceneGraphic; cues?: GraphicCues; talk?: [number, number][]}> = ({graphic, cues = {}, talk = []}) => (
+  <TalkContext.Provider value={talk}>
+    <GraphicSwitch graphic={graphic} cues={cues} />
+  </TalkContext.Provider>
+);
+
+const GraphicSwitch: React.FC<{graphic: SceneGraphic; cues: GraphicCues}> = ({graphic, cues}) => {
   switch (graphic) {
     case "eggs":
       return <Eggs cues={cues} />;

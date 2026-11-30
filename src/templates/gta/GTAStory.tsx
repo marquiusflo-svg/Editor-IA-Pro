@@ -48,6 +48,10 @@ export type GTAStoryProps = {
   voiceTrack?: string;
   handle: string;
   autoSfx?: boolean;
+  /** "neon" = original Vice City look; "pro" = cleaner cinematic look (white/gold, glass, depth blur, stick narrator). */
+  theme?: "neon" | "pro";
+  /** Label next to the number badge in pro titles, e.g. "SECRETO", "TIP". */
+  kicker?: string;
 };
 
 export const gtaStoryDuration = (timing: number[]) => timing.reduce((a, b) => a + b, 0);
@@ -56,6 +60,7 @@ const PINK = "#ff2e9a";
 const CYAN = "#2ef2ff";
 const YELLOW = "#ffe500";
 const ORANGE = "#ff8a1f";
+const GOLD = "#FFC83D";
 const DISPLAY = "'Anton', 'Impact', sans-serif";
 const BODY = "'Montserrat', sans-serif";
 const clamp = {extrapolateLeft: "clamp", extrapolateRight: "clamp"} as const;
@@ -67,7 +72,7 @@ const norm = (t: string) =>
     .replace(/[^a-z0-9@]/g, "");
 
 // ---------- Background: Ken Burns stills, grade, light leak, grain ----------
-const Still: React.FC<{src: string; length: number; seed: number; crop?: number; instant?: boolean}> = ({src, length, seed, crop = 1, instant}) => {
+const Still: React.FC<{src: string; length: number; seed: number; crop?: number; instant?: boolean; pro?: boolean; depth?: boolean}> = ({src, length, seed, crop = 1, instant, pro, depth}) => {
   const frame = useCurrentFrame();
   // First scene starts fully visible: frame 0 is the feed preview and must never be black.
   const fade = instant ? 1 : interpolate(frame, [0, 8], [0, 1], clamp);
@@ -76,7 +81,7 @@ const Still: React.FC<{src: string; length: number; seed: number; crop?: number;
   const dir = seed % 3 === 0 ? 1 : -1;
   const pan = interpolate(frame, [0, length + 8], [-30 * dir, 30 * dir], clamp);
   return (
-    <AbsoluteFill style={{opacity: fade}}>
+    <AbsoluteFill style={{opacity: fade, transform: pro && !instant ? `translateX(${interpolate(frame, [0, 10], [140 * (seed % 2 ? 1 : -1), 0], {...clamp, easing: (t) => 1 - Math.pow(1 - t, 3)})}px)` : undefined}}>
       <Img
         src={staticFile(src)}
         style={{
@@ -85,18 +90,20 @@ const Still: React.FC<{src: string; length: number; seed: number; crop?: number;
           objectFit: "cover",
           transform: `scale(${zoom * crop}) translateX(${pan}px)`,
           transformOrigin: crop > 1 ? "50% 100%" : "50% 50%",
-          filter: "saturate(1.25) contrast(1.08)",
+          filter: pro
+            ? `saturate(1.08) contrast(1.12) brightness(${depth ? 0.78 : 0.95}) blur(${(depth ? interpolate(frame, [8, 22], [0, 7], clamp) : 0) + (instant ? 0 : interpolate(frame, [0, 10], [14, 0], clamp))}px)`
+            : "saturate(1.25) contrast(1.08)",
         }}
       />
     </AbsoluteFill>
   );
 };
 
-const LightLeak: React.FC<{seed: number}> = ({seed}) => {
+const LightLeak: React.FC<{seed: number; pro?: boolean}> = ({seed, pro}) => {
   const frame = useCurrentFrame();
   const t = interpolate(frame, [0, 16], [0, 1], clamp);
   const op = interpolate(frame, [0, 4, 16], [0, 0.75, 0], clamp);
-  const color = [PINK, CYAN, ORANGE][seed % 3];
+  const color = pro ? ["#ffd27a", "#ffffff", "#ffb347"][seed % 3] : [PINK, CYAN, ORANGE][seed % 3];
   return (
     <AbsoluteFill
       style={{
@@ -187,8 +194,42 @@ const Title: React.FC<{scene: StoryScene; length: number; seed: number; instant?
   );
 };
 
+// ---------- Pro title: clean white Montserrat Black, gold number badge and underline ----------
+const TitlePro: React.FC<{scene: StoryScene; length: number; instant?: boolean; kicker: string}> = ({scene, length, instant, kicker}) => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const pop = instant ? 1 : spring({frame: frame - 2, fps, config: {damping: 18, stiffness: 140}});
+  const out = interpolate(frame, [length - 6, length], [1, 0], clamp);
+  const bar = instant ? 1 : interpolate(frame, [6, 20], [0, 1], {...clamp, easing: (t) => 1 - Math.pow(1 - t, 3)});
+  const m = scene.title.match(/^(\d+)\.\s*(.*)$/);
+  const num = m ? m[1] : null;
+  const text = m ? m[2] : scene.title;
+  const big = (scene.font ?? "impact") === "impact";
+  const size = big ? (text.length > 18 ? 92 : 108) : text.length > 24 ? 66 : 76;
+  const subIn = instant ? 1 : spring({frame: frame - 10, fps, config: {damping: 16}});
+  return (
+    <div style={{position: "absolute", top: 250, left: 70, right: 70, textAlign: "center", opacity: out * pop, transform: `translateY(${(1 - pop) * 40}px)`}}>
+      {num ? (
+        <div style={{display: "inline-flex", alignItems: "center", gap: 14, marginBottom: 18, padding: "8px 22px", borderRadius: 40, background: "rgba(10,10,14,0.72)", border: `2px solid ${GOLD}`, fontFamily: BODY, fontWeight: 800, fontSize: 30, letterSpacing: 4, color: GOLD}}>
+          <span style={{display: "inline-flex", width: 46, height: 46, borderRadius: "50%", background: GOLD, color: "#111", alignItems: "center", justifyContent: "center", fontWeight: 900, fontSize: 30, letterSpacing: 0}}>{num}</span>
+          {kicker}
+        </div>
+      ) : null}
+      <div style={{fontFamily: BODY, fontWeight: 900, fontSize: size, lineHeight: 1.02, letterSpacing: -1, color: "#fff", textTransform: "uppercase", textShadow: "0 6px 28px rgba(0,0,0,0.85), 0 2px 4px rgba(0,0,0,0.9)"}}>
+        {nb(text)}
+      </div>
+      <div style={{margin: "18px auto 0", height: 8, width: `${bar * 38}%`, borderRadius: 4, background: GOLD, boxShadow: `0 0 18px ${GOLD}88`}} />
+      {scene.sub ? (
+        <div style={{marginTop: 22, display: "inline-block", fontFamily: BODY, fontWeight: 800, fontSize: 42, color: "#111", background: GOLD, borderRadius: 14, padding: "8px 26px", transform: `scale(${subIn})`, boxShadow: "0 12px 30px rgba(0,0,0,0.5)"}}>
+          {scene.sub}
+        </div>
+      ) : null}
+    </div>
+  );
+};
+
 // ---------- CapCut-style captions ----------
-const Captions: React.FC<{words: StoryWord[]; keywords: string[]}> = ({words, keywords}) => {
+const Captions: React.FC<{words: StoryWord[]; keywords: string[]; pro?: boolean}> = ({words, keywords, pro}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const keys = new Set(keywords.map(norm));
@@ -224,14 +265,14 @@ const Captions: React.FC<{words: StoryWord[]; keywords: string[]}> = ({words, ke
         const i = a + k;
         if (i > idx) return null;
         const key = keys.has(norm(w.text));
-        const color = key ? (hl++ % 2 === 0 ? YELLOW : PINK) : "#fff";
+        const color = key ? (pro ? GOLD : hl++ % 2 === 0 ? YELLOW : PINK) : "#fff";
         const p = spring({frame: frame - w.start, fps, config: {damping: 15, stiffness: 220}});
         return (
           <span
             key={i}
             style={{
               fontFamily: BODY,
-              fontWeight: 800,
+              fontWeight: pro ? 900 : 800,
               fontSize: key ? 84 : 72,
               textTransform: "uppercase",
               color,
@@ -251,7 +292,8 @@ const Captions: React.FC<{words: StoryWord[]; keywords: string[]}> = ({words, ke
 };
 
 // ---------- Composition ----------
-export const GTAStory: React.FC<GTAStoryProps> = ({scenes, timing, captions, keywords = [], voiceTrack, handle, autoSfx}) => {
+export const GTAStory: React.FC<GTAStoryProps> = ({scenes, timing, captions, keywords = [], voiceTrack, handle, autoSfx, theme = "neon", kicker = "DATO"}) => {
+  const pro = theme === "pro";
   useFonts();
   const frame = useCurrentFrame();
   const total = gtaStoryDuration(timing);
@@ -277,7 +319,7 @@ export const GTAStory: React.FC<GTAStoryProps> = ({scenes, timing, captions, key
       <AbsoluteFill style={{transform: `scale(${punch})`}}>
         {scenes.map((sc, i) => (
           <Sequence key={i} from={Math.max(0, starts[i] - 8)} durationInFrames={timing[i] + 16}>
-            <Still src={sc.bg} length={timing[i]} seed={i} crop={sc.crop} instant={i === 0} />
+            <Still src={sc.bg} length={timing[i]} seed={i} crop={sc.crop} instant={i === 0} pro={pro} depth={pro && !!sc.graphic} />
           </Sequence>
         ))}
       </AbsoluteFill>
@@ -285,7 +327,9 @@ export const GTAStory: React.FC<GTAStoryProps> = ({scenes, timing, captions, key
       <AbsoluteFill
         style={{
           mixBlendMode: "soft-light",
-          background: `linear-gradient(180deg, ${PINK}55 0%, transparent 40%, transparent 60%, ${ORANGE}44 100%)`,
+          background: pro
+            ? "linear-gradient(180deg, rgba(0,95,120,0.38) 0%, transparent 45%, transparent 60%, rgba(255,140,40,0.30) 100%)"
+            : `linear-gradient(180deg, ${PINK}55 0%, transparent 40%, transparent 60%, ${ORANGE}44 100%)`,
         }}
       />
       <AbsoluteFill
@@ -298,7 +342,7 @@ export const GTAStory: React.FC<GTAStoryProps> = ({scenes, timing, captions, key
       {starts.map((s, i) =>
         i === 0 ? null : (
           <Sequence key={`l${i}`} from={s - 4} durationInFrames={18} layout="none">
-            <LightLeak seed={i} />
+            <LightLeak seed={i} pro={pro} />
           </Sequence>
         ),
       )}
@@ -314,32 +358,44 @@ export const GTAStory: React.FC<GTAStoryProps> = ({scenes, timing, captions, key
                     .reverse()
                     .flatMap((w) => norm(w.text).split(/(?=[0-9])/).map((k) => [k, w.start - starts[i]] as const)),
                 )}
+                talk={pro ? (captions ?? []).filter((w) => w.start >= starts[i] && w.start < starts[i] + timing[i]).map((w) => [w.start - starts[i], w.end - starts[i]] as [number, number]) : []}
               />
             ) : null}
-            <Title scene={sc} length={i === last ? timing[i] + 30 : timing[i]} seed={i} instant={i === 0} />
+            {pro ? (
+              <TitlePro scene={sc} length={i === last ? timing[i] + 30 : timing[i]} instant={i === 0} kicker={kicker} />
+            ) : (
+              <Title scene={sc} length={i === last ? timing[i] + 30 : timing[i]} seed={i} instant={i === 0} />
+            )}
           </Sequence>
         ))}
       </AbsoluteFill>
-      {captions ? <Captions words={captions} keywords={keywords} /> : null}
+      {captions ? <Captions words={captions} keywords={keywords} pro={pro} /> : null}
       {/* Handle pill on the close */}
       {frame >= starts[last] + 20 ? (
         <div style={{position: "absolute", top: 1240, left: 0, right: 0, display: "flex", justifyContent: "center"}}>
-          <div
-            style={{
-              fontFamily: BODY,
-              fontWeight: 800,
-              fontSize: 58,
-              color: "#fff",
-              background: PINK,
-              borderRadius: 60,
-              padding: "14px 44px",
-              border: "5px solid #000",
-              boxShadow: `8px 8px 0 ${CYAN}`,
-              transform: `scale(${handleIn})`,
-            }}
-          >
-            Sígueme {handle}
-          </div>
+          {pro ? (
+            <div style={{display: "flex", alignItems: "center", gap: 18, fontFamily: BODY, fontWeight: 800, fontSize: 48, color: "#fff", background: "rgba(10,10,14,0.82)", borderRadius: 60, padding: "12px 34px 12px 14px", border: `2px solid ${GOLD}`, boxShadow: "0 24px 60px rgba(0,0,0,0.6)", transform: `scale(${handleIn})`}}>
+              <span style={{display: "inline-flex", width: 64, height: 64, borderRadius: "50%", background: GOLD, color: "#111", alignItems: "center", justifyContent: "center", fontWeight: 900, fontSize: 38}}>+</span>
+              <span>Sígueme <span style={{color: GOLD}}>{handle}</span></span>
+            </div>
+          ) : (
+            <div
+              style={{
+                fontFamily: BODY,
+                fontWeight: 800,
+                fontSize: 58,
+                color: "#fff",
+                background: PINK,
+                borderRadius: 60,
+                padding: "14px 44px",
+                border: "5px solid #000",
+                boxShadow: `8px 8px 0 ${CYAN}`,
+                transform: `scale(${handleIn})`,
+              }}
+            >
+              Sígueme {handle}
+            </div>
+          )}
         </div>
       ) : null}
       <Grain />
@@ -349,11 +405,17 @@ export const GTAStory: React.FC<GTAStoryProps> = ({scenes, timing, captions, key
           position: "absolute",
           top: 0,
           left: 0,
-          height: 10,
+          height: pro ? 6 : 10,
           width: `${(frame / total) * 100}%`,
-          background: `linear-gradient(90deg, ${PINK}, ${CYAN})`,
+          background: pro ? GOLD : `linear-gradient(90deg, ${PINK}, ${CYAN})`,
         }}
       />
+      {pro ? (
+        <>
+          <div style={{position: "absolute", left: 0, right: 0, top: 0, height: 90, background: "linear-gradient(180deg, rgba(0,0,0,0.85), transparent)", pointerEvents: "none"}} />
+          <div style={{position: "absolute", left: 0, right: 0, bottom: 0, height: 120, background: "linear-gradient(0deg, rgba(0,0,0,0.85), transparent)", pointerEvents: "none"}} />
+        </>
+      ) : null}
       {voiceTrack ? <Audio src={staticFile(voiceTrack)} /> : null}
       {cues.map(([src, at, vol], i) => (
         <Sequence key={`sfx${i}`} from={at} layout="none">

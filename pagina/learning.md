@@ -44,3 +44,22 @@
 
 ## Reglas actuales (actualizado 2026-11-24)
 6. Formato ganador: lista de 5 (secretos / tips / cosas que pierdes) + ilustraciones sincronizadas con la voz.
+
+## Revisión semanal (2026-11-30) — TikTok, vistas totales
+| Video | Vistas | Likes | Comentarios |
+|---|---|---|---|
+| Lo pierdes para siempre · parte 2 | 372 | 16 | 0 |
+| 5 secretos (pt 1) | 371 | 15 | 0 |
+| Cómo ganar dinero (pt 1) | 347 | 26 | 0 |
+| 13 años | 344 | 11 | 0 |
+| 5 secretos · parte 2 (CTA comentario) | 334 | 20 | 0 |
+| GTA 6 ya está aquí | 140 | 11 | 0 |
+- Top 3: Lo pierdes pt2, 5 secretos pt1, Cómo ganar dinero. Bottom: noticia "ya está aquí" (140).
+- El formato lista se estabilizó en ~330–370 vistas por video (2.5x la noticia).
+- CTA "comenta el número": 0 comentarios → no funcionó por sí solo. Próxima prueba: pregunta polémica/opinión ("¿cuál es el MEJOR?") o fijar un comentario propio con la pregunta.
+- "Lo pierdes para siempre · parte 2" salió el 26 nov 10:34 (no 17:00). "Lo pierdes" pt 1 y "Cómo ganar dinero pt 2" no aparecen en la lista de TikTok → confirmar si se publicaron.
+
+## Feedback del dueño (2026-11-30)
+- El estilo neón (rosa/cian, píldora rosa) no se ve profesional. Quiere algo más profesional y cinematográfico.
+- Quiere un muñequito de palitos que "hable" (boca con la voz) explicando cada ilustración.
+- → Nuevo tema "pro" en GTAStory: Montserrat Black blanco, acento dorado único (#FFC83D), insignia de número, barra dorada, píldora de seguir en vidrio oscuro con borde dorado, grade teal/naranja, desenfoque de profundidad del fondo detrás de la tarjeta, transición tipo whip, narrador stick con boca sincronizada a los subtítulos. Usar theme="pro" en todos los videos nuevos.
