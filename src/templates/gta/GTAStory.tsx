@@ -13,7 +13,7 @@ import {
 } from "remotion";
 
 import {nb, useFonts} from "./GTAInfo";
-import {SceneGraphicView, type SceneGraphic} from "./SceneGraphics";
+import {SceneGraphicView, type Callout, type SceneGraphic} from "./SceneGraphics";
 
 /**
  * WoloByte house style: ~5 s scenes over cinematic AI stills (modern Vice City look),
@@ -34,6 +34,10 @@ export type StoryScene = {
   sub?: string;
   /** Animated illustration of what the narration describes (shown between title and captions). */
   graphic?: SceneGraphic;
+  /** Premium illustration image in public/ (AI art), shown in the card instead of a drawn graphic. */
+  art?: string;
+  /** Voice-synced labels drawn over the art. */
+  callouts?: Callout[];
   /** Extra zoom anchored at the bottom, to push unwanted details at the top out of frame (e.g. 1.3). */
   crop?: number;
 };
@@ -319,7 +323,7 @@ export const GTAStory: React.FC<GTAStoryProps> = ({scenes, timing, captions, key
       <AbsoluteFill style={{transform: `scale(${punch})`}}>
         {scenes.map((sc, i) => (
           <Sequence key={i} from={Math.max(0, starts[i] - 8)} durationInFrames={timing[i] + 16}>
-            <Still src={sc.bg} length={timing[i]} seed={i} crop={sc.crop} instant={i === 0} pro={pro} depth={pro && !!sc.graphic} />
+            <Still src={sc.bg} length={timing[i]} seed={i} crop={sc.crop} instant={i === 0} pro={pro} depth={pro && !!(sc.graphic || sc.art)} />
           </Sequence>
         ))}
       </AbsoluteFill>
@@ -349,9 +353,11 @@ export const GTAStory: React.FC<GTAStoryProps> = ({scenes, timing, captions, key
       <AbsoluteFill style={{transform: `scale(${punch})`}}>
         {scenes.map((sc, i) => (
           <Sequence key={`t${i}`} from={starts[i]} durationInFrames={timing[i]} layout="none">
-            {sc.graphic ? (
+            {sc.graphic || sc.art ? (
               <SceneGraphicView
                 graphic={sc.graphic}
+                art={sc.art}
+                callouts={sc.callouts}
                 cues={Object.fromEntries(
                   (captions ?? [])
                     .filter((w) => w.start >= starts[i] && w.start < starts[i] + timing[i])

@@ -1,5 +1,5 @@
 import React from "react";
-import {interpolate, random, spring, useCurrentFrame, useVideoConfig} from "remotion";
+import {Img, interpolate, random, spring, staticFile, useCurrentFrame, useVideoConfig} from "remotion";
 
 /**
  * Animated illustrations that show what the narration describes when no official
@@ -1378,9 +1378,73 @@ const Skeeters: React.FC<{cues: GraphicCues}> = ({cues}) => {
   );
 };
 
-export const SceneGraphicView: React.FC<{graphic: SceneGraphic; cues?: GraphicCues; talk?: [number, number][]}> = ({graphic, cues = {}, talk = []}) => (
+// ---------------------------------------------------------------- AI-art illustration with voice-synced callouts
+export type Callout = {
+  /** Spoken word (normalized) that triggers it, or a frame number relative to the scene. */
+  at: string | number;
+  text: string;
+  /** Position inside the card, 0..1. */
+  x: number;
+  y: number;
+  kind?: "tag" | "stamp" | "neon" | "emboss" | "ink" | "bubble";
+  rot?: number;
+  size?: number;
+  color?: string;
+};
+
+const CalloutView: React.FC<{c: Callout; t: number}> = ({c, t}) => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const p = spring({frame: frame - t, fps, config: {damping: c.kind === "stamp" ? 9 : 13, stiffness: 170}});
+  if (frame < t) return null;
+  const size = c.size ?? 40;
+  const base: React.CSSProperties = {position: "absolute", left: c.x * W, top: c.y * H, transform: `translate(-50%, -50%) rotate(${c.rot ?? 0}deg) scale(${c.kind === "stamp" ? 1.6 - 0.6 * p : p})`, opacity: Math.min(1, p * 1.4), whiteSpace: "nowrap"};
+  switch (c.kind) {
+    case "stamp":
+      return <div style={{...base, fontFamily: DISPLAY, fontSize: size * 1.6, color: c.color ?? GOLD, border: `6px solid ${c.color ?? GOLD}`, borderRadius: 14, padding: "2px 22px", background: "rgba(0,0,0,0.55)", textShadow: "0 4px 18px rgba(0,0,0,0.8)", letterSpacing: 2}}>{c.text}</div>;
+    case "neon": {
+      const flick = frame - t < 10 ? (frame % 3 === 0 ? 0.3 : 1) : frame % 53 < 2 ? 0.6 : 1;
+      return <div style={{...base, fontFamily: DISPLAY, fontSize: size * 1.5, color: "#fff", opacity: base.opacity as number * flick, textShadow: `0 0 8px ${c.color ?? PINK}, 0 0 22px ${c.color ?? PINK}, 0 0 48px ${c.color ?? PINK}`, letterSpacing: 3}}>{c.text}</div>;
+    }
+    case "emboss":
+      return <div style={{...base, fontFamily: "Georgia, 'Times New Roman', serif", fontWeight: 700, fontSize: size, color: "#e9c46a", textShadow: "0 1px 0 #fff3c4, 0 -1px 0 #6b4a12, 0 3px 8px rgba(0,0,0,0.6)", letterSpacing: 3}}>{c.text}</div>;
+    case "ink":
+      return <div style={{...base, fontFamily: "Georgia, 'Times New Roman', serif", fontWeight: 900, fontSize: size, color: "#3a2210", letterSpacing: 1, mixBlendMode: "multiply"}}>{c.text}</div>;
+    case "bubble":
+      return <div style={{...base, fontFamily: BODY, fontWeight: 900, fontSize: size, color: "#111", background: "#fff", borderRadius: 26, padding: "10px 26px", boxShadow: "0 14px 34px rgba(0,0,0,0.55)"}}>{c.text}</div>;
+    default:
+      return <div style={{...base, fontFamily: BODY, fontWeight: 800, fontSize: size * 0.75, letterSpacing: 3, color: "#fff", background: "rgba(10,10,14,0.78)", border: `2px solid ${c.color ?? GOLD}`, borderRadius: 12, padding: "8px 18px", boxShadow: "0 10px 28px rgba(0,0,0,0.5)"}}>{c.text}</div>;
+  }
+};
+
+const ArtGraphic: React.FC<{art: string; callouts: Callout[]; cues: GraphicCues}> = ({art, callouts, cues}) => {
+  const frame = useCurrentFrame();
+  const at = (k: string | number) => (typeof k === "number" ? k : cues[k] ?? 9999);
+  const zoom = interpolate(frame, [0, 300], [1.04, 1.16], clamp);
+  const panX = interpolate(frame, [0, 300], [-12, 12], clamp);
+  const focus = interpolate(frame, [0, 14], [8, 0], clamp);
+  const hits = callouts.map((c) => at(c.at)).filter((t) => t < 9999);
+  const lastHit = [...hits].reverse().find((t) => frame >= t) ?? -999;
+  const sweep = interpolate(frame - lastHit, [0, 18], [-0.4, 1.4], clamp);
+  return (
+    <Card accent={GOLD} bg="#000">
+      <Img src={staticFile(art)} style={{position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", transform: `scale(${zoom}) translateX(${panX}px)`, filter: `blur(${focus}px) saturate(1.08) contrast(1.06)`}} />
+      {/* Dust motes */}
+      {Array.from({length: 14}).map((_, i) => (
+        <div key={i} style={{position: "absolute", left: `${(random(`dx${i}`) * 100 + frame * (0.05 + random(`dv${i}`) * 0.1)) % 100}%`, top: `${(random(`dy${i}`) * 100 - frame * 0.08 * random(`du${i}`) + 100) % 100}%`, width: 4, height: 4, borderRadius: 2, background: "rgba(255,240,200,0.55)", filter: "blur(1px)"}} />
+      ))}
+      {/* Gold light sweep on every callout */}
+      {frame - lastHit < 20 ? <div style={{position: "absolute", inset: 0, background: `linear-gradient(110deg, transparent ${sweep * 100 - 18}%, rgba(255,220,140,0.28) ${sweep * 100}%, transparent ${sweep * 100 + 18}%)`, mixBlendMode: "screen"}} /> : null}
+      {callouts.map((c, i) => (
+        <CalloutView key={i} c={c} t={at(c.at)} />
+      ))}
+    </Card>
+  );
+};
+
+export const SceneGraphicView: React.FC<{graphic?: SceneGraphic; art?: string; callouts?: Callout[]; cues?: GraphicCues; talk?: [number, number][]}> = ({graphic, art, callouts = [], cues = {}, talk = []}) => (
   <TalkContext.Provider value={talk}>
-    <GraphicSwitch graphic={graphic} cues={cues} />
+    {art ? <ArtGraphic art={art} callouts={callouts} cues={cues} /> : graphic ? <GraphicSwitch graphic={graphic} cues={cues} /> : null}
   </TalkContext.Provider>
 );
 

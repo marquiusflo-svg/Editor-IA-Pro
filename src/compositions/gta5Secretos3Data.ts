@@ -2,14 +2,40 @@
 // Backgrounds: official GTA VI screenshots (rockstargames.com/VI), credit @RockstarGames, cropped to 9:16.
 // Facts: TheGamer, GameSpot, GameRant, VGC (see pagina/guiones/gta6-5-secretos-3.md).
 import type {StoryScene, StoryWord} from "../templates/gta/GTAStory";
+// Illustrations: AI art (Higgsfield z_image, labeled "ILUSTRACIÓN" on screen), no real brands.
 
 export const SEC3_SCENES: StoryScene[] = [
   {bg: "bg/s3-0.jpg", title: "5 SECRETOS DE GTA 6", font: "impact", sub: "Parte 3 👀"},
-  {bg: "bg/s3-1.jpg", title: "1. El podcast de GTA 5", font: "body", graphic: "podcast"},
-  {bg: "bg/s3-2.jpg", title: "2. Memorias de Liberty City", font: "body", graphic: "memoir"},
-  {bg: "bg/s3-3.jpg", title: "3. Un guiño a Red Dead 2", font: "body", graphic: "flaco"},
-  {bg: "bg/s3-4.jpg", title: "4. La marca \"69\"", font: "body", graphic: "brand"},
-  {bg: "bg/s3-5.jpg", title: "5. ¿Un bar de South Park?", font: "body", graphic: "skeeters", sub: "Teoría de fans"},
+  {bg: "bg/s3-1.jpg", title: "1. El podcast de GTA 5", font: "body", art: "art/s3-podcast.jpg", callouts: [
+    {at: "podcast", text: "● ON AIR · TRUE CRIME", x: 0.5, y: 0.08, kind: "tag", color: "#ff3b3b"},
+    {at: "michael", text: "MICHAEL", x: 0.34, y: 0.47, kind: "tag", size: 32},
+    {at: "franklin", text: "FRANKLIN", x: 0.5, y: 0.53, kind: "tag", size: 32},
+    {at: "trevor", text: "TREVOR", x: 0.66, y: 0.47, kind: "tag", size: 32},
+    {at: "gta", text: "GTA 5", x: 0.8, y: 0.84, kind: "stamp", rot: -8},
+  ]},
+  {bg: "bg/s3-2.jpg", title: "2. Memorias de Liberty City", font: "body", art: "art/s3-memoir.jpg", callouts: [
+    {at: "mesa", text: "MESA DE JASON", x: 0.2, y: 0.08, kind: "tag"},
+    {at: "memorias", text: "MEMORIAS", x: 0.31, y: 0.44, kind: "emboss", rot: -6, size: 46},
+    {at: "liberty", text: "LIBERTY CITY", x: 0.51, y: 0.62, kind: "emboss", rot: -6, size: 42},
+  ]},
+  {bg: "bg/s3-3.jpg", title: "3. Un guiño a Red Dead 2", font: "body", art: "art/s3-flaco.jpg", callouts: [
+    {at: "marina", text: "MARINA DE BRIAN", x: 0.22, y: 0.08, kind: "tag"},
+    {at: "libro", text: "WANTED", x: 0.26, y: 0.49, kind: "ink", rot: -7, size: 38},
+    {at: "flaco", text: "FLACO HERNÁNDEZ", x: 0.54, y: 0.44, kind: "ink", rot: -4, size: 24},
+    {at: "red", text: "RED DEAD 2", x: 0.62, y: 0.86, kind: "stamp", rot: -6, color: "#ff4b4b"},
+  ]},
+  {bg: "bg/s3-4.jpg", title: "4. La marca \"69\"", font: "body", art: "art/s3-brand.jpg", callouts: [
+    {at: "marca", text: "SESSANTA NOVE", x: 0.5, y: 0.08, kind: "tag"},
+    {at: "marca", text: "SN", x: 0.55, y: 0.5, kind: "emboss", size: 96},
+    {at: "sesenta", text: "69", x: 0.82, y: 0.3, kind: "stamp", rot: 8, size: 64, color: "#ff4fa0"},
+    {at: "logo", text: "LOGO PARODIA DE LUJO", x: 0.55, y: 0.9, kind: "tag", size: 30},
+  ]},
+  {bg: "bg/s3-5.jpg", title: "5. ¿Un bar de South Park?", font: "body", art: "art/s3-bar.jpg", callouts: [
+    {at: "bar", text: "SKEETER'S", x: 0.425, y: 0.28, kind: "neon", size: 46, color: "#ff3cc7"},
+    {at: "hamlet", text: "BAR · HAMLET", x: 0.27, y: 0.86, kind: "tag", size: 30},
+    {at: "south", text: "¿SOUTH PARK? 🤔", x: 0.74, y: 0.5, kind: "bubble", size: 40},
+    {at: "confirmado", text: "TEORÍA DE FANS", x: 0.66, y: 0.86, kind: "stamp", rot: -5, size: 34},
+  ], sub: "Teoría de fans"},
   {bg: "bg/s3-6.jpg", title: "¿CUÁL YA SABÍAS?", font: "impact", sub: "Comenta el número 👇"},
 ];
 
