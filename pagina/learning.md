@@ -63,3 +63,6 @@
 - El estilo neón (rosa/cian, píldora rosa) no se ve profesional. Quiere algo más profesional y cinematográfico.
 - Quiere un muñequito de palitos que "hable" (boca con la voz) explicando cada ilustración.
 - → Nuevo tema "pro" en GTAStory: Montserrat Black blanco, acento dorado único (#FFC83D), insignia de número, barra dorada, píldora de seguir en vidrio oscuro con borde dorado, grade teal/naranja, desenfoque de profundidad del fondo detrás de la tarjeta, transición tipo whip, narrador stick con boca sincronizada a los subtítulos. Usar theme="pro" en todos los videos nuevos.
+
+## Decisión del dueño (2026-12-01)
+- NO usar Higgsfield (ni imágenes IA) para las ilustraciones salvo que lo pida. Las ilustraciones son 2D dibujadas en código, con el muñequito narrador.
