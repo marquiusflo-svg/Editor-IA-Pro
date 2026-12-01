@@ -33,6 +33,7 @@ import {RETO_DURATION} from "./compositions/retoMilData";
 import {DiegoGlowUp} from "./compositions/diego/DiegoGlowUp";
 import {DIEGO_DURATION} from "./compositions/diego/diegoData";
 import {DiegoAvatar, HighlightCover, HIGHLIGHTS} from "./compositions/diego/ProfileKit";
+import {TERROR_HIGHLIGHTS, TerrorAvatar, TerrorHighlight, TerrorLogo} from "./templates/terror/TerrorKit";
 
 const GTA_5_DETALLES = [
   {title: "Grabado en PS5", subtitle: "El tráiler 2 se capturó 100% dentro del juego"},
@@ -491,6 +492,14 @@ export const RemotionRoot: React.FC = () => {
         />
         <Composition id="GlowUpDia1" component={GlowUp} durationInFrames={GLOW_DURATION} fps={30} width={1080} height={1920} />
         <Composition id="DiegoGlowUpDia1" component={DiegoGlowUp} durationInFrames={DIEGO_DURATION} fps={30} width={1080} height={1920} />
+        <Folder name="TerrorEnPalitos">
+          <Composition id="TP-Avatar" component={TerrorAvatar} durationInFrames={1} fps={30} width={1080} height={1080} />
+          <Composition id="TP-Logo" component={TerrorLogo} durationInFrames={1} fps={30} width={1080} height={1080} />
+          <Composition id="TP-LogoTransparente" component={TerrorLogo} durationInFrames={1} fps={30} width={1080} height={1080} defaultProps={{transparent: true}} />
+          {TERROR_HIGHLIGHTS.map((h) => (
+            <Composition key={h.id} id={h.id} component={TerrorHighlight} durationInFrames={1} fps={30} width={1080} height={1920} defaultProps={{icon: h.icon}} />
+          ))}
+        </Folder>
         <Composition id="DiegoAvatar" component={DiegoAvatar} durationInFrames={1} fps={30} width={1080} height={1080} />
         {HIGHLIGHTS.map((h) => (
           <Composition key={h.id} id={h.id} component={HighlightCover} durationInFrames={1} fps={30} width={1080} height={1920} defaultProps={{icon: h.icon, color: h.color}} />
