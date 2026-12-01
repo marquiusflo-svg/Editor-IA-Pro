@@ -598,6 +598,7 @@ The channel owner (@WoloByte, TikTok/Instagram, Spanish) set this style for all 
 
 - **Format:** vertical 1080x1920, 30 fps, ~30 s, 6 scenes of ~5 s each (hook → context → contrast → immersion → question/verdict → close).
 - **Look:** modern Vice City / Leonida — neon sunsets, hyper-real water reflections, volumetric light, saturated magenta / cyan / tropical orange, subtle film grain. One AI background per scene (Higgsfield `z_image`, 9:16, ~0.15 credits each) animated in Remotion (zoom/pan, light, grain). AI video clips cost ≥7.5 credits per 5 s clip, so only use them if the owner has the credits and says yes.
+- **Update 2026-12-01 (owner):** new videos use `theme="pro"` (white Montserrat Black + single gold accent, cinematic grade) with hand-drawn 2D illustrations and the stick-figure narrator. Do NOT use Higgsfield/AI images unless the owner asks. Each video must improve on the last: follow `pagina/estilo.md` (checklist + improvement backlog + version log).
 - **Impact titles:** Pricedown-style → use Anton UPPERCASE with a thick black stroke and a magenta/cyan drop shadow (Pricedown itself is not downloadable here).
 - **Captions:** CapCut style — Montserrat ExtraBold, pure white, keywords highlighted neon yellow or Vice City pink, pop-in per word, synced to the voice.
 - **Voice:** owner's cloned voice (VoiceStudio OmniVoice, non-commercial). Spoken text uses phonetic spellings: "GTA seis", "Wolo Bait"; on screen show "GTA 6", "@WoloByte".
