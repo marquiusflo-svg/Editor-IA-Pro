@@ -34,6 +34,7 @@ import * as Secretos2 from "./compositions/gta5Secretos2Data";
 import * as Perdibles2 from "./compositions/gtaPerdibles2Data";
 import * as Dinero2 from "./compositions/gtaDinero2Data";
 import * as Secretos3 from "./compositions/gta5Secretos3Data";
+import * as Errores from "./compositions/gtaErroresData";
 import {GTAStory, gtaStoryDuration} from "./templates/gta/GTAStory";
 
 const GTA_5_DETALLES = [
@@ -529,6 +530,25 @@ export const RemotionRoot: React.FC = () => {
             autoSfx: true,
             theme: "pro",
             kicker: "SECRETO",
+          }}
+        />
+        <Composition
+          id="GTA6Errores"
+          component={GTAStory}
+          durationInFrames={gtaStoryDuration(Errores.ERR_TIMING)}
+          fps={30}
+          width={1080}
+          height={1920}
+          defaultProps={{
+            scenes: Errores.ERR_SCENES,
+            timing: Errores.ERR_TIMING,
+            captions: Errores.ERR_CAPTIONS,
+            keywords: Errores.ERR_KEYWORDS,
+            voiceTrack: Errores.ERR_VOICE,
+            handle: "@WoloByte",
+            autoSfx: true,
+            theme: "pro",
+            kicker: "ERROR",
           }}
         />
       </Folder>

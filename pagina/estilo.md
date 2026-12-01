@@ -29,10 +29,10 @@ Regla del dueño (2026-12-01): **cada video debe salir un poco mejor que el ante
 - [ ] 1–2 mejoras nuevas del backlog aplicadas y anotadas abajo.
 
 ## Backlog de mejoras (priorizado)
-1. **Expresiones del narrador** según el guion: sorpresa (ojos grandes), risa, susto, "¡ojo!" (dedo arriba).
+1. ~~Expresiones del narrador~~ ✅ hecho en v4.
 2. **El narrador interactúa**: camina hacia el objeto, lo señala de cerca, lo toca / lo levanta.
 3. **Cámara dentro de la ilustración**: micro zoom y paneo hacia lo que se nombra.
-4. **Sonido por elemento**: pop/whoosh/ding en cada aparición (ya hay sfx de escena).
+4. ~~Sonido por elemento~~ ✅ hecho en v4 (pop en palabras clave).
 5. **Transiciones entre tarjetas**: la tarjeta sale y la siguiente entra con movimiento (no corte).
 6. **Gancho más fuerte**: pregunta + ilustración en el segundo 0, "bucle abierto" ("el #5 nadie lo sabe").
 7. **Más detalle de fondo**: capas en parallax dentro de cada ilustración.
@@ -46,4 +46,5 @@ Regla del dueño (2026-12-01): **cada video debe salir un poco mejor que el ante
 | v1.2 | 2026-11-23 | 5 secretos | Ilustraciones animadas que muestran lo que dice la voz |
 | v1.3 | 2026-11-23 | 5 secretos | Cada movimiento sincronizado a la palabra exacta |
 | v2 pro | 2026-11-30 | 5 secretos pt3 | Tema pro (blanco/dorado, vidrio, grade cine, desenfoque), narrador muñequito |
+| v4 | 2026-12-01 | 5 errores al empezar | Expresiones del narrador por palabra (sorpresa, advertencia, alegría, duda) + sonido pop por elemento |
 | v3 | 2026-12-01 | 5 secretos pt3 | Ilustraciones 2D detalladas (luz, sombras, profundidad) + narrador v2 (salto, cejas, lengua, dos brazos, respiración) |

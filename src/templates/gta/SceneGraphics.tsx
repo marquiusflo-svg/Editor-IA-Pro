@@ -1937,7 +1937,7 @@ const BankDye: React.FC<{cues: GraphicCues}> = ({cues}) => {
         {Array.from({length: 6}).map((_, i) => <rect key={i} x={i * 160 - 20} y={0} width={8} height={560} fill="rgba(255,255,255,0.04)" />)}
         <rect y={560} width={W} height={180} fill="url(#bkFloor)" />
         {/* vault door */}
-        <g transform={`translate(330 330) scale(${vault})`} filter="url(#bk-shadow)">
+        <g transform={`translate(440 330) scale(${vault * 0.85})`} filter="url(#bk-shadow)">
           <circle r={210} fill="#2b3346" stroke="#0b0f1f" strokeWidth={8} />
           <g transform={`translate(${-door * 150} 0) scale(${1 - door * 0.35} 1)`}>
             <circle r={190} fill="url(#bkSteel)" stroke="#0b0f1f" strokeWidth={6} />
@@ -1951,7 +1951,7 @@ const BankDye: React.FC<{cues: GraphicCues}> = ({cues}) => {
         {/* cash stacks inside / exploding dye */}
         {Array.from({length: 6}).map((_, i) => {
           const s = spring({frame: frame - at("dinero", 50) - i * 3, fps: 30, config: {damping: 10}});
-          const x = 600 + (i % 3) * 90;
+          const x = 650 + (i % 3) * 80;
           const y = 470 - Math.floor(i / 3) * 60;
           return (
             <g key={i} transform={`translate(${x} ${y}) scale(${s})`} filter="url(#bk-shadow)">
@@ -1969,7 +1969,7 @@ const BankDye: React.FC<{cues: GraphicCues}> = ({cues}) => {
             })
           : null}
       </svg>
-      <Tag2 x={720} y={110} p={cap} text="🔒 HASTA EL CAPÍTULO 3" size={26} />
+      <Tag2 x={610} y={80} p={cap} text="🔒 HASTA EL CAPÍTULO 3" size={26} />
       <Stamp2 x={690} y={610} p={pop("sirve", 90, 8)} text="¡NO SIRVE!" color="#4d8bff" />
     </Card>
   );
@@ -2018,7 +2018,7 @@ const Security: React.FC<{cues: GraphicCues}> = ({cues}) => {
         </svg>
         <div style={{position: "absolute", left: 0, right: 0, top: -36, textAlign: "center", fontFamily: BODY, fontWeight: 800, fontSize: 24, letterSpacing: 3, color: GOLD}}>SEGURIDAD</div>
       </div>
-      <Tag2 x={720} y={110} p={solo} text="👤 BAJA = 1 SOLO PERSONAJE" color="#22c55e" size={24} />
+      <Tag2 x={640} y={90} p={solo} text="👤 BAJA = 1 SOLO PERSONAJE" color="#22c55e" size={24} />
     </Card>
   );
 };
@@ -2068,7 +2068,7 @@ const TrackerCop: React.FC<{cues: GraphicCues}> = ({cues}) => {
           {[50, 210].map((cx) => <circle key={cx} cx={cx} cy={596} r={34} fill="#0c0c0c" />)}
         </g>
       </svg>
-      <Tag2 x={720} y={90} p={pop("rastreador", 30, 9)} text="📡 RASTREADOR AVANZADO" color="#ef4444" size={24} />
+      <Tag2 x={600} y={70} p={pop("rastreador", 30, 9)} text="📡 RASTREADOR AVANZADO" color="#ef4444" size={24} />
       <Stamp2 x={620} y={230} p={pop("policia", 70, 8)} text="🚨 ¡POLICÍA!" color="#ef4444" rot={-6} />
     </Card>
   );
