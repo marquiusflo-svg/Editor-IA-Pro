@@ -7,7 +7,7 @@ import {Img, interpolate, random, spring, staticFile, useCurrentFrame, useVideoC
  * carry an "ILUSTRACIÓN" tag, and every beat is driven by the voice: `cues` maps a
  * normalized spoken word to the frame (relative to the scene start) where it is said.
  */
-export type SceneGraphic = "eggs" | "dexter" | "car" | "conspiracy" | "gps" | "bank" | "revolver" | "tasks" | "clothes" | "motel" | "portal" | "block" | "bigfoot" | "clown" | "hat" | "save" | "race" | "magazines" | "phone" | "savings" | "moses" | "tracker" | "criminals" | "derby" | "hunt" | "podcast" | "memoir" | "flaco" | "brand" | "skeeters";
+export type SceneGraphic = "eggs" | "dexter" | "car" | "conspiracy" | "gps" | "bank" | "revolver" | "tasks" | "clothes" | "motel" | "portal" | "block" | "bigfoot" | "clown" | "hat" | "save" | "race" | "magazines" | "phone" | "savings" | "moses" | "tracker" | "criminals" | "derby" | "hunt" | "podcast" | "memoir" | "flaco" | "brand" | "skeeters" | "bankdye" | "security" | "trackercop" | "needs" | "escape";
 export type GraphicCues = Record<string, number>;
 
 const PINK = "#ff2e9a";
@@ -38,6 +38,9 @@ const useBeats = (cues: GraphicCues) => {
 
 /** Speech intervals (frames relative to the scene) so the narrator's mouth follows the voice. */
 export const TalkContext = React.createContext<[number, number][]>([]);
+export type Mood = "neutral" | "shock" | "warn" | "happy" | "think";
+/** Narrator expression changes (frame relative to the scene). */
+export const MoodContext = React.createContext<{t: number; mood: Mood}[]>([]);
 const GOLD = "#FFC83D";
 
 /** Stick-figure host v2: hops in, lip-syncs to the voice, gestures with both arms, blinks, looks at the illustration. */
@@ -45,6 +48,10 @@ const StickNarrator: React.FC = () => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const talk = React.useContext(TalkContext);
+  const moods = React.useContext(MoodContext);
+  const cur = [...moods].reverse().find((m) => frame >= m.t);
+  const mood: Mood = cur?.mood ?? "neutral";
+  const moodPop = cur ? spring({frame: frame - cur.t, fps: 30, config: {damping: 8, stiffness: 200}}) : 1;
   const seg = talk.find(([a, b]) => frame >= a && frame < b + 2);
   const raw = seg ? 0.3 + 0.7 * Math.abs(Math.sin((frame - seg[0]) * 0.9)) : 0;
   const open = seg ? raw : 0;
@@ -55,13 +62,30 @@ const StickNarrator: React.FC = () => {
   const sway = Math.sin(frame / 14) * 2.5;
   const bounce = talking ? Math.abs(Math.sin(frame / 3.2)) * -5 : 0;
   const blink = frame % 104 > 98 ? 0.12 : 1;
-  const brow = talking ? 4 + raw * 5 : 0;
+  const brow = (talking ? 4 + raw * 5 : 0) + (mood === "shock" ? 10 : mood === "happy" ? 4 : 0);
   // Pointing arm (right): upper arm + forearm angles (deg, 0 = right)
-  const up = -28 + Math.sin(frame / 11) * 6 + (talking ? Math.sin(frame / 4) * 5 : 0);
-  const fore = -12 + Math.sin(frame / 9) * 6;
+  let up = -28 + Math.sin(frame / 11) * 6 + (talking ? Math.sin(frame / 4) * 5 : 0);
+  let fore = -12 + Math.sin(frame / 9) * 6;
+  if (mood === "shock") {
+    up = -120 + Math.sin(frame / 3) * 6;
+    fore = -40;
+  } else if (mood === "happy") {
+    up = -70 + Math.sin(frame / 2.5) * 18;
+    fore = -30;
+  }
   // Gesture arm (left): open palm bobbing while talking, resting otherwise
-  const lup = talking ? 205 + Math.sin(frame / 5) * 12 : 115;
-  const lfore = talking ? 235 + Math.sin(frame / 4) * 18 : 60;
+  let lup = talking ? 205 + Math.sin(frame / 5) * 12 : 115;
+  let lfore = talking ? 235 + Math.sin(frame / 4) * 18 : 60;
+  if (mood === "shock") {
+    lup = 240 + Math.sin(frame / 3) * 6;
+    lfore = 300;
+  } else if (mood === "warn") {
+    lup = 250;
+    lfore = 268 + Math.sin(frame / 6) * 8;
+  } else if (mood === "think") {
+    lup = 70;
+    lfore = 215;
+  }
   const P = (x: number, y: number, deg: number, len: number) => [x + Math.cos((deg * Math.PI) / 180) * len, y + Math.sin((deg * Math.PI) / 180) * len];
   const [sx, sy] = [100, 138];
   const [ex, ey] = P(sx, sy, up, 46);
@@ -110,6 +134,10 @@ const StickNarrator: React.FC = () => {
             <path d="M 4 -2 L 20 -3" stroke="#0b0f1f" strokeWidth={9} strokeLinecap="round" />
             <path d="M 4 -2 L 20 -3" stroke="#fff" strokeWidth={4} strokeLinecap="round" />
           </g>
+          {/* mood marks */}
+          {mood === "shock" ? <text x={150} y={20} fontFamily="Anton, Impact, sans-serif" fontSize={44} fill="#FFC83D" stroke="#0b0f1f" strokeWidth={3} transform={`scale(${moodPop})`} style={{transformOrigin: "150px 20px"}}>!</text> : null}
+          {mood === "warn" ? <circle cx={lhx} cy={lhy - 18} r={0} /> : null}
+          {mood === "think" ? <text x={150} y={24} fontFamily="Anton, Impact, sans-serif" fontSize={40} fill="#fff" stroke="#0b0f1f" strokeWidth={3}>?</text> : null}
           {/* head */}
           <g transform={`rotate(${talking ? Math.sin(frame / 6) * 4 : sway} 100 110)`}>
             <circle cx={100} cy={70} r={46} fill="url(#nrHead)" stroke="#0b0f1f" strokeWidth={6} />
@@ -119,12 +147,38 @@ const StickNarrator: React.FC = () => {
             <path d="M 128 56 Q 150 52 168 58" stroke="#FFC83D" strokeWidth={7} strokeLinecap="round" fill="none" />
             <circle cx={100} cy={36} r={7} fill="#FFC83D" />
             {/* brows */}
-            <path d={`M 80 ${66 - brow} q 8 -5 16 0`} stroke="#0b0f1f" strokeWidth={4} strokeLinecap="round" fill="none" />
-            <path d={`M 108 ${66 - brow} q 8 -5 16 0`} stroke="#0b0f1f" strokeWidth={4} strokeLinecap="round" fill="none" />
+            {mood !== "warn" ? (
+              <>
+                <path d={`M 80 ${66 - brow} q 8 -5 16 0`} stroke="#0b0f1f" strokeWidth={4} strokeLinecap="round" fill="none" />
+                <path d={`M 108 ${66 - brow} q 8 -5 16 0`} stroke="#0b0f1f" strokeWidth={4} strokeLinecap="round" fill="none" />
+              </>
+            ) : null}
             {/* eyes looking at the illustration */}
-            <ellipse cx={91} cy={78} rx={6.5} ry={9 * blink} fill="#0b0f1f" />
-            <ellipse cx={117} cy={78} rx={6.5} ry={9 * blink} fill="#0b0f1f" />
-            {blink > 0.5 ? (
+            {mood === "shock" ? (
+              <g transform={`translate(104 78) scale(${0.7 + 0.3 * moodPop}) translate(-104 -78)`}>
+                <circle cx={90} cy={78} r={12} fill="#fff" stroke="#0b0f1f" strokeWidth={4} />
+                <circle cx={118} cy={78} r={12} fill="#fff" stroke="#0b0f1f" strokeWidth={4} />
+                <circle cx={92} cy={79} r={5} fill="#0b0f1f" />
+                <circle cx={120} cy={79} r={5} fill="#0b0f1f" />
+              </g>
+            ) : mood === "happy" ? (
+              <>
+                <path d="M 83 80 Q 91 70 99 80" stroke="#0b0f1f" strokeWidth={5} fill="none" strokeLinecap="round" />
+                <path d="M 109 80 Q 117 70 125 80" stroke="#0b0f1f" strokeWidth={5} fill="none" strokeLinecap="round" />
+              </>
+            ) : (
+              <>
+                <ellipse cx={91} cy={mood === "think" ? 74 : 78} rx={6.5} ry={9 * blink} fill="#0b0f1f" />
+                <ellipse cx={117} cy={mood === "think" ? 74 : 78} rx={6.5} ry={9 * blink} fill="#0b0f1f" />
+              </>
+            )}
+            {mood === "warn" ? (
+              <>
+                <path d="M 80 62 L 98 68" stroke="#0b0f1f" strokeWidth={5} strokeLinecap="round" />
+                <path d="M 128 62 L 110 68" stroke="#0b0f1f" strokeWidth={5} strokeLinecap="round" />
+              </>
+            ) : null}
+            {blink > 0.5 && mood !== "shock" && mood !== "happy" ? (
               <>
                 <circle cx={93} cy={75} r={2.2} fill="#fff" />
                 <circle cx={119} cy={75} r={2.2} fill="#fff" />
@@ -140,7 +194,15 @@ const StickNarrator: React.FC = () => {
                 <ellipse cx={105} cy={102 + open * 5} rx={7} ry={2 + open * 3} fill="#ff6b81" />
               </g>
             ) : (
-              <path d="M 93 96 Q 105 106 117 96" stroke="#0b0f1f" strokeWidth={4.5} fill="none" strokeLinecap="round" />
+              mood === "shock" ? (
+                <ellipse cx={105} cy={100} rx={8} ry={10} fill="#3a0d16" stroke="#0b0f1f" strokeWidth={3} />
+              ) : mood === "happy" ? (
+                <path d="M 88 94 Q 105 116 122 94 Z" fill="#3a0d16" stroke="#0b0f1f" strokeWidth={3} />
+              ) : mood === "warn" || mood === "think" ? (
+                <path d="M 95 100 L 115 98" stroke="#0b0f1f" strokeWidth={4.5} strokeLinecap="round" />
+              ) : (
+                <path d="M 93 96 Q 105 106 117 96" stroke="#0b0f1f" strokeWidth={4.5} fill="none" strokeLinecap="round" />
+              )
             )}
           </g>
         </g>
@@ -1854,10 +1916,254 @@ const SkeetersV2: React.FC<{cues: GraphicCues}> = ({cues}) => {
   );
 };
 
-export const SceneGraphicView: React.FC<{graphic?: SceneGraphic; art?: string; callouts?: Callout[]; cues?: GraphicCues; talk?: [number, number][]}> = ({graphic, art, callouts = [], cues = {}, talk = []}) => (
+// ---------------------------------------------------------------- Bank vault: dye-pack cash before Chapter 3
+const BankDye: React.FC<{cues: GraphicCues}> = ({cues}) => {
+  const {frame, at, pop, ramp, hit} = useBeats(cues);
+  const vault = spring({frame: frame - Math.min(at("banco", 6), 6), fps: 30, config: {damping: 13}});
+  const door = ramp("robar", 4, 20);
+  const dye = ramp("tinta", 60, 10);
+  const cap = pop("capitulo", 30, 9);
+  return (
+    <Card accent={GOLD} bg="#0d1220" shake={hit("tinta", 60, 14) * 0.7}>
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{position: "absolute", inset: 0}}>
+        <Defs2 id="bk" />
+        <defs>
+          <linearGradient id="bkWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#1f2a44" /><stop offset="100%" stopColor="#0c1222" /></linearGradient>
+          <radialGradient id="bkSteel" cx="40%" cy="35%" r="70%"><stop offset="0%" stopColor="#dfe5ee" /><stop offset="60%" stopColor="#8a95a8" /><stop offset="100%" stopColor="#4a5468" /></radialGradient>
+          <linearGradient id="bkCash" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#7ee08a" /><stop offset="100%" stopColor="#2f8a48" /></linearGradient>
+          <linearGradient id="bkFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#2a3550" /><stop offset="100%" stopColor="#141b2e" /></linearGradient>
+        </defs>
+        <rect width={W} height={H} fill="url(#bkWall)" />
+        {Array.from({length: 6}).map((_, i) => <rect key={i} x={i * 160 - 20} y={0} width={8} height={560} fill="rgba(255,255,255,0.04)" />)}
+        <rect y={560} width={W} height={180} fill="url(#bkFloor)" />
+        {/* vault door */}
+        <g transform={`translate(330 330) scale(${vault})`} filter="url(#bk-shadow)">
+          <circle r={210} fill="#2b3346" stroke="#0b0f1f" strokeWidth={8} />
+          <g transform={`translate(${-door * 150} 0) scale(${1 - door * 0.35} 1)`}>
+            <circle r={190} fill="url(#bkSteel)" stroke="#0b0f1f" strokeWidth={6} />
+            {Array.from({length: 12}).map((_, i) => <circle key={i} cx={Math.cos((i / 12) * Math.PI * 2) * 160} cy={Math.sin((i / 12) * Math.PI * 2) * 160} r={10} fill="#5b6478" />)}
+            <g transform={`rotate(${door * 360})`}>
+              <circle r={60} fill="#c9d1de" stroke="#0b0f1f" strokeWidth={6} />
+              {[0, 60, 120].map((a) => <rect key={a} x={-8} y={-95} width={16} height={190} rx={6} fill="#5b6478" transform={`rotate(${a})`} />)}
+            </g>
+          </g>
+        </g>
+        {/* cash stacks inside / exploding dye */}
+        {Array.from({length: 6}).map((_, i) => {
+          const s = spring({frame: frame - at("dinero", 50) - i * 3, fps: 30, config: {damping: 10}});
+          const x = 600 + (i % 3) * 90;
+          const y = 470 - Math.floor(i / 3) * 60;
+          return (
+            <g key={i} transform={`translate(${x} ${y}) scale(${s})`} filter="url(#bk-shadow)">
+              <rect x={-38} y={-22} width={76} height={44} rx={6} fill={dye > 0.5 ? "#2b6bd6" : "url(#bkCash)"} stroke="#0b0f1f" strokeWidth={4} />
+              <rect x={-38} y={-6} width={76} height={12} fill={dye > 0.5 ? "#1a3f8a" : "#e8d27a"} />
+            </g>
+          );
+        })}
+        {/* dye splash */}
+        {dye > 0
+          ? Array.from({length: 16}).map((_, i) => {
+              const a = (i / 16) * Math.PI * 2;
+              const r = dye * (120 + (i % 3) * 40);
+              return <circle key={i} cx={690 + Math.cos(a) * r} cy={430 + Math.sin(a) * r * 0.7} r={14 + (i % 4) * 6} fill="#2b6bd6" opacity={0.85 - dye * 0.3} />;
+            })
+          : null}
+      </svg>
+      <Tag2 x={720} y={110} p={cap} text="🔒 HASTA EL CAPÍTULO 3" size={26} />
+      <Stamp2 x={690} y={610} p={pop("sirve", 90, 8)} text="¡NO SIRVE!" color="#4d8bff" />
+    </Card>
+  );
+};
+
+// ---------------------------------------------------------------- Store security level gauge
+const Security: React.FC<{cues: GraphicCues}> = ({cues}) => {
+  const {frame, at, pop, ramp} = useBeats(cues);
+  const store = spring({frame: frame - Math.min(at("tienda", 6), 6), fps: 30, config: {damping: 12}});
+  const g = ramp("seguridad", 40, 30);
+  const needle = interpolate(g, [0, 0.6, 1], [-80, 60, -55]);
+  const solo = pop("personaje", 120, 9);
+  return (
+    <Card accent={GOLD} bg="#0f0d18">
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{position: "absolute", inset: 0}}>
+        <Defs2 id="sc" />
+        <defs>
+          <linearGradient id="scSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#1a1440" /><stop offset="100%" stopColor="#3a1f55" /></linearGradient>
+          <linearGradient id="scShop" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#f4f4f8" /><stop offset="100%" stopColor="#c9ccd8" /></linearGradient>
+          <linearGradient id="scGauge" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stopColor="#22c55e" /><stop offset="50%" stopColor="#facc15" /><stop offset="100%" stopColor="#ef4444" /></linearGradient>
+        </defs>
+        <rect width={W} height={H} fill="url(#scSky)" />
+        <rect y={580} width={W} height={160} fill="#15121f" />
+        {/* convenience store */}
+        <g transform={`translate(560 ${600 - store * 0}) scale(${store})`} style={{transformOrigin: "560px 600px"}} filter="url(#sc-shadow)">
+          <rect x={-250} y={-320} width={500} height={320} fill="url(#scShop)" stroke="#0b0f1f" strokeWidth={6} />
+          <rect x={-250} y={-320} width={500} height={70} fill="#e11d48" />
+          <text x={0} y={-272} textAnchor="middle" fontFamily="Anton, Impact, sans-serif" fontSize={44} fill="#fff" letterSpacing={6}>24/7</text>
+          <rect x={-220} y={-220} width={190} height={170} fill="#9ad7ff" opacity={0.85} stroke="#0b0f1f" strokeWidth={5} />
+          <rect x={30} y={-220} width={190} height={170} fill="#9ad7ff" opacity={0.85} stroke="#0b0f1f" strokeWidth={5} />
+          <rect x={-40} y={-200} width={80} height={200} fill="#5a6b85" stroke="#0b0f1f" strokeWidth={5} />
+          {/* camera */}
+          <g transform="translate(200 -235)"><rect x={-26} y={-12} width={52} height={24} rx={6} fill="#2b2f3a" /><circle cx={-26} cy={0} r={8} fill={frame % 30 < 15 ? "#ef4444" : "#4b1010"} /></g>
+        </g>
+      </svg>
+      {/* security gauge */}
+      <div style={{position: "absolute", left: 120, top: 60, width: 320, height: 200, transform: `scale(${pop("nivel", 30, 10)})`, transformOrigin: "left top"}}>
+        <svg width={320} height={200} viewBox="0 0 320 200">
+          <path d="M 30 170 A 130 130 0 0 1 290 170" stroke="url(#scGauge)" strokeWidth={30} fill="none" strokeLinecap="round" />
+          <g transform={`translate(160 170) rotate(${needle})`}>
+            <path d="M -8 0 L 0 -118 L 8 0 Z" fill="#fff" stroke="#0b0f1f" strokeWidth={4} />
+          </g>
+          <circle cx={160} cy={170} r={16} fill="#fff" stroke="#0b0f1f" strokeWidth={5} />
+          <text x={30} y={198} fontFamily="Montserrat, sans-serif" fontWeight={800} fontSize={18} fill="#22c55e">BAJA</text>
+          <text x={240} y={198} fontFamily="Montserrat, sans-serif" fontWeight={800} fontSize={18} fill="#ef4444">ALTA</text>
+        </svg>
+        <div style={{position: "absolute", left: 0, right: 0, top: -36, textAlign: "center", fontFamily: BODY, fontWeight: 800, fontSize: 24, letterSpacing: 3, color: GOLD}}>SEGURIDAD</div>
+      </div>
+      <Tag2 x={720} y={110} p={solo} text="👤 BAJA = 1 SOLO PERSONAJE" color="#22c55e" size={24} />
+    </Card>
+  );
+};
+
+// ---------------------------------------------------------------- Car tracker calling the police
+const TrackerCop: React.FC<{cues: GraphicCues}> = ({cues}) => {
+  const {frame, at, pop, ramp, hit} = useBeats(cues);
+  const car = spring({frame: frame - Math.min(at("coche", 6), 6), fps: 30, config: {damping: 13}});
+  const beacon = ramp("rastreador", 30, 6);
+  const cops = ramp("policia", 70, 20);
+  const pulse = (frame % 24) / 24;
+  return (
+    <Card accent="#ef4444" bg="#0a0d18" shake={hit("policia", 70, 10) * 0.4}>
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{position: "absolute", inset: 0}}>
+        <Defs2 id="tc" />
+        <defs>
+          <linearGradient id="tcNight" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#0b1430" /><stop offset="100%" stopColor="#1b1030" /></linearGradient>
+          <linearGradient id="tcCar" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#ff6b9a" /><stop offset="100%" stopColor="#b8235a" /></linearGradient>
+        </defs>
+        <rect width={W} height={H} fill="url(#tcNight)" />
+        {Array.from({length: 8}).map((_, i) => <rect key={i} x={i * 120} y={330 - (i % 3) * 60} width={100} height={260} fill="#121a33" />)}
+        {Array.from({length: 24}).map((_, i) => <rect key={i} x={20 + (i % 8) * 120} y={350 - (i % 3) * 60 + Math.floor(i / 8) * 50} width={18} height={22} fill={random(`tw${i}`) > 0.5 ? "#ffd27a" : "#24304f"} />)}
+        <rect y={560} width={W} height={180} fill="#14151f" />
+        {Array.from({length: 6}).map((_, i) => <rect key={i} x={i * 170 + 20} y={640} width={90} height={10} fill="#e2b23f" opacity={0.7} />)}
+        {/* police lights wash */}
+        <rect width={W} height={H} fill={frame % 16 < 8 ? "rgba(239,68,68,0.18)" : "rgba(59,130,246,0.18)"} opacity={cops} />
+        {/* car */}
+        <g transform={`translate(${-400 + car * 400} 0)`} filter="url(#tc-shadow)">
+          <path d="M 240 590 L 255 535 Q 330 515 400 470 Q 470 430 560 428 L 620 428 Q 690 436 740 490 L 820 505 Q 850 515 850 550 L 850 590 Z" fill="url(#tcCar)" stroke="#0b0f1f" strokeWidth={7} />
+          <path d="M 430 482 Q 490 444 560 440 L 620 440 Q 670 448 705 490 Z" fill="#14202c" stroke="#0b0f1f" strokeWidth={5} />
+          {[350, 740].map((cx) => <g key={cx}><circle cx={cx} cy={596} r={50} fill="#0c0c0c" stroke="#0b0f1f" strokeWidth={5} /><circle cx={cx} cy={596} r={26} fill="#c9c9c9" /></g>)}
+          {/* tracker beacon */}
+          <g transform="translate(560 470)" opacity={beacon}>
+            <circle r={14} fill="#ef4444" filter="url(#tc-glow)" />
+            {[0, 1, 2].map((k) => {
+              const t = (pulse + k / 3) % 1;
+              return <circle key={k} r={20 + t * 110} fill="none" stroke="#ef4444" strokeWidth={4} opacity={1 - t} />;
+            })}
+          </g>
+        </g>
+        {/* police car arriving */}
+        <g transform={`translate(${1100 - cops * 330} 0)`} filter="url(#tc-shadow)">
+          <rect x={0} y={520} width={260} height={70} rx={14} fill="#f4f4f8" stroke="#0b0f1f" strokeWidth={6} />
+          <rect x={40} y={480} width={170} height={50} rx={10} fill="#1d2433" stroke="#0b0f1f" strokeWidth={5} />
+          <rect x={90} y={462} width={36} height={18} rx={4} fill={frame % 16 < 8 ? "#ef4444" : "#3b82f6"} filter="url(#tc-glow)" />
+          <rect x={126} y={462} width={36} height={18} rx={4} fill={frame % 16 < 8 ? "#3b82f6" : "#ef4444"} filter="url(#tc-glow)" />
+          {[50, 210].map((cx) => <circle key={cx} cx={cx} cy={596} r={34} fill="#0c0c0c" />)}
+        </g>
+      </svg>
+      <Tag2 x={720} y={90} p={pop("rastreador", 30, 9)} text="📡 RASTREADOR AVANZADO" color="#ef4444" size={24} />
+      <Stamp2 x={620} y={230} p={pop("policia", 70, 8)} text="🚨 ¡POLICÍA!" color="#ef4444" rot={-6} />
+    </Card>
+  );
+};
+
+// ---------------------------------------------------------------- Needs: food, sleep, hygiene bars
+const Needs: React.FC<{cues: GraphicCues}> = ({cues}) => {
+  const {frame, at, ramp, pop} = useBeats(cues);
+  const items = [
+    {k: "comer", icon: "🍔", t: "COMIDA", c: "#f97316"},
+    {k: "dormir", icon: "🛏️", t: "SUEÑO", c: "#8b5cf6"},
+    {k: "banarte", icon: "🚿", t: "HIGIENE", c: "#06b6d4"},
+  ];
+  const drop = ramp("desventaja", 110, 30);
+  return (
+    <Card accent={GOLD} bg="#0e1220">
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{position: "absolute", inset: 0}}>
+        <defs>
+          <linearGradient id="ndBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#1b2340" /><stop offset="100%" stopColor="#0d1020" /></linearGradient>
+        </defs>
+        <rect width={W} height={H} fill="url(#ndBg)" />
+        {Array.from({length: 10}).map((_, i) => <circle key={i} cx={random(`nb${i}`) * W} cy={random(`nc${i}`) * H} r={60 + random(`nr${i}`) * 80} fill="rgba(255,200,61,0.04)" />)}
+      </svg>
+      {/* phone-style status panel */}
+      <div style={{position: "absolute", left: 270, top: 70, width: 560, height: 540, borderRadius: 34, background: "linear-gradient(180deg, #1f2740, #121729)", border: "3px solid rgba(255,255,255,0.18)", boxShadow: "0 30px 70px rgba(0,0,0,0.6)", padding: "34px 36px", boxSizing: "border-box"}}>
+        <div style={{fontFamily: BODY, fontWeight: 900, fontSize: 30, letterSpacing: 4, color: GOLD}}>ESTADO DE JASON</div>
+        {items.map((it, i) => {
+          const s = spring({frame: frame - at(it.k, 20 + i * 15), fps: 30, config: {damping: 12}});
+          const lvl = Math.max(0.12, 0.95 - drop * (0.6 + i * 0.1));
+          return (
+            <div key={it.k} style={{marginTop: 34, opacity: s, transform: `translateX(${(1 - s) * 60}px)`}}>
+              <div style={{display: "flex", alignItems: "center", gap: 14, fontFamily: BODY, fontWeight: 800, fontSize: 30, color: "#fff"}}>
+                <span style={{fontSize: 46}}>{it.icon}</span> {it.t}
+              </div>
+              <div style={{marginTop: 10, height: 30, borderRadius: 15, background: "rgba(255,255,255,0.1)", overflow: "hidden"}}>
+                <div style={{width: `${lvl * 100}%`, height: "100%", borderRadius: 15, background: lvl < 0.3 ? "#ef4444" : it.c, boxShadow: `0 0 18px ${it.c}88`}} />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <Stamp2 x={560} y={650} p={pop("desventaja", 110, 8)} text="⚠️ DESVENTAJA" color="#ef4444" size={46} />
+    </Card>
+  );
+};
+
+// ---------------------------------------------------------------- Escape the cops: outfit, ditch car, split up
+const Escape: React.FC<{cues: GraphicCues}> = ({cues}) => {
+  const {frame, at, pop, ramp} = useBeats(cues);
+  const stars = 3 - Math.floor(ramp("ropa", 40, 1) + ramp("coche", 60, 1) + ramp("separate", 80, 1));
+  const opts = [
+    {k: "ropa", icon: "👕", t: "CAMBIA DE ROPA"},
+    {k: "coche", icon: "🚗", t: "DEJA EL COCHE"},
+    {k: "separate", icon: "👥", t: "SEPÁRATE"},
+  ];
+  const lost = stars <= 0 ? pop("pareja", 100, 8) : 0;
+  return (
+    <Card accent={GOLD} bg="#0a0d18">
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{position: "absolute", inset: 0}}>
+        <defs>
+          <linearGradient id="esBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#101a3a" /><stop offset="100%" stopColor="#0a0d18" /></linearGradient>
+        </defs>
+        <rect width={W} height={H} fill="url(#esBg)" />
+        <rect width={W} height={H} fill={frame % 16 < 8 ? "rgba(239,68,68,0.12)" : "rgba(59,130,246,0.12)"} opacity={stars > 0 ? 1 : 0.2} />
+        {/* wanted stars */}
+        {[0, 1, 2].map((i) => {
+          const on = i < stars;
+          return (
+            <g key={i} transform={`translate(${520 + i * 110} 120) scale(${on ? 1 : 0.7})`} opacity={on ? 1 : 0.25}>
+              <path d="M 0 -40 L 12 -12 L 42 -12 L 18 6 L 26 36 L 0 18 L -26 36 L -18 6 L -42 -12 L -12 -12 Z" fill={on ? GOLD : "#3a3f55"} stroke="#0b0f1f" strokeWidth={5} />
+            </g>
+          );
+        })}
+      </svg>
+      {opts.map((o, i) => {
+        const s = spring({frame: frame - at(o.k, 40 + i * 20), fps: 30, config: {damping: 11}});
+        return (
+          <div key={o.k} style={{position: "absolute", left: 300 + (i % 2) * 0, top: 220 + i * 120, width: 520, transform: `translateX(${(1 - s) * 400}px)`, opacity: s, display: "flex", alignItems: "center", gap: 20, background: "rgba(20,26,46,0.92)", border: `2px solid ${GOLD}`, borderRadius: 22, padding: "16px 24px", boxShadow: "0 18px 40px rgba(0,0,0,0.5)"}}>
+            <span style={{fontSize: 54}}>{o.icon}</span>
+            <span style={{fontFamily: BODY, fontWeight: 900, fontSize: 36, color: "#fff"}}>{o.t}</span>
+            <span style={{marginLeft: "auto", fontFamily: BODY, fontWeight: 900, fontSize: 34, color: "#22c55e", opacity: s > 0.9 ? 1 : 0}}>✓</span>
+          </div>
+        );
+      })}
+      <Stamp2 x={600} y={630} p={lost} text="¡LIBRE!" color="#22c55e" />
+    </Card>
+  );
+};
+
+export const SceneGraphicView: React.FC<{graphic?: SceneGraphic; art?: string; callouts?: Callout[]; cues?: GraphicCues; talk?: [number, number][]; moods?: {t: number; mood: Mood}[]}> = ({graphic, art, callouts = [], cues = {}, talk = [], moods = []}) => (
+  <MoodContext.Provider value={moods}>
   <TalkContext.Provider value={talk}>
     {art ? <ArtGraphic art={art} callouts={callouts} cues={cues} /> : graphic ? <GraphicSwitch graphic={graphic} cues={cues} /> : null}
   </TalkContext.Provider>
+  </MoodContext.Provider>
 );
 
 const GraphicSwitch: React.FC<{graphic: SceneGraphic; cues: GraphicCues}> = ({graphic, cues}) => {
@@ -1922,6 +2228,16 @@ const GraphicSwitch: React.FC<{graphic: SceneGraphic; cues: GraphicCues}> = ({gr
       return <BrandV2 cues={cues} />;
     case "skeeters":
       return <SkeetersV2 cues={cues} />;
+    case "bankdye":
+      return <BankDye cues={cues} />;
+    case "security":
+      return <Security cues={cues} />;
+    case "trackercop":
+      return <TrackerCop cues={cues} />;
+    case "needs":
+      return <Needs cues={cues} />;
+    case "escape":
+      return <Escape cues={cues} />;
     default:
       return null;
   }

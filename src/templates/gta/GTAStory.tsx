@@ -13,7 +13,7 @@ import {
 } from "remotion";
 
 import {nb, useFonts} from "./GTAInfo";
-import {SceneGraphicView, type Callout, type SceneGraphic} from "./SceneGraphics";
+import {SceneGraphicView, type Callout, type Mood, type SceneGraphic} from "./SceneGraphics";
 
 /**
  * WoloByte house style: ~5 s scenes over cinematic AI stills (modern Vice City look),
@@ -38,6 +38,8 @@ export type StoryScene = {
   art?: string;
   /** Voice-synced labels drawn over the art. */
   callouts?: Callout[];
+  /** Narrator expression changes keyed to spoken words, e.g. [{at: "banco", mood: "shock"}]. */
+  moods?: {at: string; mood: Mood}[];
   /** Extra zoom anchored at the bottom, to push unwanted details at the top out of frame (e.g. 1.3). */
   crop?: number;
 };
@@ -311,6 +313,18 @@ export const GTAStory: React.FC<GTAStoryProps> = ({scenes, timing, captions, key
       cues.push([i === 0 ? "sfx/impact.wav" : "sfx/hit.wav", s + 3, i === 0 ? 0.5 : 0.35]);
     });
     cues.push(["sfx/pop.wav", starts[last] + 40, 0.35], ["sfx/sting.wav", total - 75, 0.35]);
+    if (theme === "pro" && captions) {
+      const keys = new Set(keywords.map(norm));
+      let lastPop = -99;
+      captions.forEach((w) => {
+        const si = starts.findIndex((s0, k) => w.start >= s0 && w.start < s0 + timing[k]);
+        if (si < 1 || !(scenes[si]?.graphic || scenes[si]?.art)) return;
+        if (keys.has(norm(w.text)) && w.start - lastPop >= 14) {
+          cues.push(["sfx/pop.wav", w.start, 0.22]);
+          lastPop = w.start;
+        }
+      });
+    }
   }
   const lastHit = [...starts].reverse().find((s) => frame >= s + 3) ?? -100;
   const dt = frame - lastHit - 3;
@@ -364,6 +378,10 @@ export const GTAStory: React.FC<GTAStoryProps> = ({scenes, timing, captions, key
                     .reverse()
                     .flatMap((w) => norm(w.text).split(/(?=[0-9])/).map((k) => [k, w.start - starts[i]] as const)),
                 )}
+                moods={(sc.moods ?? []).map((m) => {
+                  const w = (captions ?? []).find((c) => c.start >= starts[i] && c.start < starts[i] + timing[i] && norm(c.text).startsWith(norm(m.at)));
+                  return {t: w ? w.start - starts[i] : 0, mood: m.mood};
+                })}
                 talk={pro ? (captions ?? []).filter((w) => w.start >= starts[i] && w.start < starts[i] + timing[i]).map((w) => [w.start - starts[i], w.end - starts[i]] as [number, number]) : []}
               />
             ) : null}
