@@ -40,51 +40,111 @@ const useBeats = (cues: GraphicCues) => {
 export const TalkContext = React.createContext<[number, number][]>([]);
 const GOLD = "#FFC83D";
 
-/** Stick-figure host who "explains" each illustration: mouth synced to the voice, pointing, blinking. */
+/** Stick-figure host v2: hops in, lip-syncs to the voice, gestures with both arms, blinks, looks at the illustration. */
 const StickNarrator: React.FC = () => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const talk = React.useContext(TalkContext);
   const seg = talk.find(([a, b]) => frame >= a && frame < b + 2);
-  const open = seg ? 0.25 + 0.75 * Math.abs(Math.sin((frame - seg[0]) * 0.85)) : 0;
-  const enter = spring({frame: frame - 6, fps, config: {damping: 13, stiffness: 120}});
-  const bob = Math.sin(frame / 7) * 3 + (seg ? Math.abs(Math.sin(frame / 3)) * -4 : 0);
-  const point = -38 + Math.sin(frame / 9) * 8 + (seg ? Math.sin(frame / 4) * 6 : 0);
-  const blink = frame % 96 > 90 ? 0.15 : 1;
-  const ink = (d: string, w = 9) => (
+  const raw = seg ? 0.3 + 0.7 * Math.abs(Math.sin((frame - seg[0]) * 0.9)) : 0;
+  const open = seg ? raw : 0;
+  const talking = !!seg;
+  const enter = spring({frame: frame - 4, fps, config: {damping: 11, stiffness: 140}});
+  const hop = Math.sin(Math.min(1, enter) * Math.PI) * -40;
+  const breathe = 1 + Math.sin(frame / 10) * 0.012;
+  const sway = Math.sin(frame / 14) * 2.5;
+  const bounce = talking ? Math.abs(Math.sin(frame / 3.2)) * -5 : 0;
+  const blink = frame % 104 > 98 ? 0.12 : 1;
+  const brow = talking ? 4 + raw * 5 : 0;
+  // Pointing arm (right): upper arm + forearm angles (deg, 0 = right)
+  const up = -28 + Math.sin(frame / 11) * 6 + (talking ? Math.sin(frame / 4) * 5 : 0);
+  const fore = -12 + Math.sin(frame / 9) * 6;
+  // Gesture arm (left): open palm bobbing while talking, resting otherwise
+  const lup = talking ? 205 + Math.sin(frame / 5) * 12 : 115;
+  const lfore = talking ? 235 + Math.sin(frame / 4) * 18 : 60;
+  const P = (x: number, y: number, deg: number, len: number) => [x + Math.cos((deg * Math.PI) / 180) * len, y + Math.sin((deg * Math.PI) / 180) * len];
+  const [sx, sy] = [100, 138];
+  const [ex, ey] = P(sx, sy, up, 46);
+  const [hx, hy] = P(ex, ey, up + fore, 44);
+  const [lex, ley] = P(sx, sy, lup, 42);
+  const [lhx, lhy] = P(lex, ley, lfore, 38);
+  const limb = (d: string, w = 11) => (
     <>
-      <path d={d} stroke="#000" strokeWidth={w + 7} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      <path d={d} stroke="#fff" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <path d={d} stroke="#0b0f1f" strokeWidth={w + 8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <path d={d} stroke="url(#nrLimb)" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </>
   );
   return (
-    <svg width={238} height={375} viewBox="0 0 190 300" style={{position: "absolute", left: 4, bottom: -10, transform: `translate(${(1 - enter) * -260}px, ${bob}px)`, overflow: "visible", filter: "drop-shadow(0 10px 14px rgba(0,0,0,0.45))"}}>
-      {/* legs */}
-      {ink("M 80 200 L 58 285")}
-      {ink("M 80 200 L 104 285")}
-      {/* body */}
-      {ink("M 80 118 L 80 200", 10)}
-      {/* left arm on hip */}
-      {ink("M 80 140 L 52 172 L 70 196")}
-      {/* right arm pointing to the illustration */}
-      <g transform={`rotate(${point} 80 140)`}>
-        {ink("M 80 140 L 150 140 L 176 132")}
-        <circle cx={180} cy={131} r={7} fill="#fff" stroke="#000" strokeWidth={4} />
+    <svg width={250} height={400} viewBox="0 0 200 320" style={{position: "absolute", left: 0, bottom: -12, transform: `translate(${(1 - enter) * -260}px, ${hop + bounce}px)`, overflow: "visible"}}>
+      <defs>
+        <radialGradient id="nrHead" cx="40%" cy="35%" r="70%">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="100%" stopColor="#d9dfeb" />
+        </radialGradient>
+        <linearGradient id="nrLimb" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="100%" stopColor="#dfe4ee" />
+        </linearGradient>
+        <linearGradient id="nrCap" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#2b2f3d" />
+          <stop offset="100%" stopColor="#0b0d14" />
+        </linearGradient>
+      </defs>
+      <ellipse cx={100} cy={312} rx={52 * (0.8 + 0.2 * enter)} ry={9} fill="rgba(0,0,0,0.38)" />
+      <g transform={`rotate(${sway} 100 300) translate(0 0)`}>
+        {/* legs */}
+        {limb(`M 100 204 Q 90 250 80 296`)}
+        {limb(`M 100 204 Q 112 250 122 296`)}
+        <ellipse cx={74} cy={300} rx={17} ry={9} fill="#FFC83D" stroke="#0b0f1f" strokeWidth={5} />
+        <ellipse cx={128} cy={300} rx={17} ry={9} fill="#FFC83D" stroke="#0b0f1f" strokeWidth={5} />
+        {/* body with breathing */}
+        <g transform={`translate(100 204) scale(1 ${breathe}) translate(-100 -204)`}>
+          {limb(`M 100 120 Q 104 162 100 204`, 13)}
+          {/* gesture arm */}
+          {limb(`M ${sx} ${sy} L ${lex} ${ley} L ${lhx} ${lhy}`)}
+          <circle cx={lhx} cy={lhy} r={9} fill="#fff" stroke="#0b0f1f" strokeWidth={5} />
+          {/* pointing arm */}
+          {limb(`M ${sx} ${sy} L ${ex} ${ey} L ${hx} ${hy}`)}
+          <g transform={`translate(${hx} ${hy}) rotate(${up + fore})`}>
+            <circle cx={0} cy={0} r={9} fill="#fff" stroke="#0b0f1f" strokeWidth={5} />
+            <path d="M 4 -2 L 20 -3" stroke="#0b0f1f" strokeWidth={9} strokeLinecap="round" />
+            <path d="M 4 -2 L 20 -3" stroke="#fff" strokeWidth={4} strokeLinecap="round" />
+          </g>
+          {/* head */}
+          <g transform={`rotate(${talking ? Math.sin(frame / 6) * 4 : sway} 100 110)`}>
+            <circle cx={100} cy={70} r={46} fill="url(#nrHead)" stroke="#0b0f1f" strokeWidth={6} />
+            {/* cap */}
+            <path d="M 56 60 Q 58 20 100 20 Q 142 20 145 58 Q 100 50 56 60 Z" fill="url(#nrCap)" stroke="#0b0f1f" strokeWidth={5} />
+            <path d="M 128 56 Q 150 52 168 58" stroke="#0b0f1f" strokeWidth={13} strokeLinecap="round" fill="none" />
+            <path d="M 128 56 Q 150 52 168 58" stroke="#FFC83D" strokeWidth={7} strokeLinecap="round" fill="none" />
+            <circle cx={100} cy={36} r={7} fill="#FFC83D" />
+            {/* brows */}
+            <path d={`M 80 ${66 - brow} q 8 -5 16 0`} stroke="#0b0f1f" strokeWidth={4} strokeLinecap="round" fill="none" />
+            <path d={`M 108 ${66 - brow} q 8 -5 16 0`} stroke="#0b0f1f" strokeWidth={4} strokeLinecap="round" fill="none" />
+            {/* eyes looking at the illustration */}
+            <ellipse cx={91} cy={78} rx={6.5} ry={9 * blink} fill="#0b0f1f" />
+            <ellipse cx={117} cy={78} rx={6.5} ry={9 * blink} fill="#0b0f1f" />
+            {blink > 0.5 ? (
+              <>
+                <circle cx={93} cy={75} r={2.2} fill="#fff" />
+                <circle cx={119} cy={75} r={2.2} fill="#fff" />
+              </>
+            ) : null}
+            {/* blush */}
+            <ellipse cx={80} cy={94} rx={8} ry={4.5} fill="#ff8fa3" opacity={0.55} />
+            <ellipse cx={128} cy={94} rx={8} ry={4.5} fill="#ff8fa3" opacity={0.55} />
+            {/* mouth */}
+            {open > 0.05 ? (
+              <g>
+                <ellipse cx={105} cy={98} rx={10 + open * 2} ry={3 + open * 10} fill="#3a0d16" stroke="#0b0f1f" strokeWidth={3} />
+                <ellipse cx={105} cy={102 + open * 5} rx={7} ry={2 + open * 3} fill="#ff6b81" />
+              </g>
+            ) : (
+              <path d="M 93 96 Q 105 106 117 96" stroke="#0b0f1f" strokeWidth={4.5} fill="none" strokeLinecap="round" />
+            )}
+          </g>
+        </g>
       </g>
-      {/* head */}
-      <circle cx={80} cy={76} r={44} fill="#fff" stroke="#000" strokeWidth={7} />
-      {/* cap with gold brim (WoloByte host) */}
-      <path d="M 40 66 Q 44 30 82 30 Q 118 30 122 62 Z" fill="#111" stroke="#000" strokeWidth={5} />
-      <path d="M 104 60 L 140 58" stroke={GOLD} strokeWidth={9} strokeLinecap="round" />
-      {/* eyes */}
-      <ellipse cx={68} cy={78} rx={6} ry={8 * blink} fill="#000" />
-      <ellipse cx={96} cy={78} rx={6} ry={8 * blink} fill="#000" />
-      {/* mouth: closed smile or open by speech */}
-      {open > 0.05 ? (
-        <ellipse cx={82} cy={100} rx={11} ry={3 + open * 11} fill="#2a0a0a" stroke="#000" strokeWidth={3} />
-      ) : (
-        <path d="M 70 98 Q 82 108 94 98" stroke="#000" strokeWidth={5} fill="none" strokeLinecap="round" />
-      )}
     </svg>
   );
 };
@@ -1236,148 +1296,6 @@ const Hunt: React.FC<{cues: GraphicCues}> = ({cues}) => {
   );
 };
 
-// ---------------------------------------------------------------- True-crime podcast about GTA V's trio
-const Podcast: React.FC<{cues: GraphicCues}> = ({cues}) => {
-  const {frame, at, pop} = useBeats(cues);
-  const mic = spring({frame: frame - Math.min(at("podcast", 6), 6), fps: 30, config: {damping: 12}});
-  const names = [{k: "michael", t: "MICHAEL", c: CYAN}, {k: "franklin", t: "FRANKLIN", c: "#39ff6a"}, {k: "trevor", t: "TREVOR", c: ORANGE}];
-  return (
-    <Card accent="#ff3b3b" bg="linear-gradient(180deg, #1a0710 0%, #2c0b18 100%)">
-      <div style={{position: "absolute", left: 40, top: 30, display: "flex", alignItems: "center", gap: 12, transform: `scale(${mic})`, transformOrigin: "left top"}}>
-        <div style={{width: 24, height: 24, borderRadius: "50%", background: "#ff3b3b", opacity: frame % 30 < 18 ? 1 : 0.3}} />
-        <div style={{fontFamily: BODY, fontWeight: 800, fontSize: 32, color: "#fff", letterSpacing: 3}}>ON AIR · TRUE CRIME</div>
-      </div>
-      {/* Microphone */}
-      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
-        <g transform={`translate(220 ${380 + (1 - mic) * 400})`}>
-          <rect x={-60} y={-200} width={120} height={200} rx={60} fill="#2b2b33" stroke="#000" strokeWidth={8} />
-          {Array.from({length: 6}).map((_, i) => <line key={i} x1={-50} y1={-170 + i * 28} x2={50} y2={-170 + i * 28} stroke="#555" strokeWidth={6} />)}
-          <path d="M -90 -60 Q -90 50 0 50 Q 90 50 90 -60" stroke="#ccc" strokeWidth={12} fill="none" />
-          <line x1={0} y1={50} x2={0} y2={200} stroke="#ccc" strokeWidth={12} />
-          <line x1={-70} y1={200} x2={70} y2={200} stroke="#ccc" strokeWidth={12} />
-        </g>
-        {/* Sound waves */}
-        {Array.from({length: 18}).map((_, i) => {
-          const h = 20 + Math.abs(Math.sin(frame / 3 + i)) * 90;
-          return <rect key={i} x={360 + i * 26} y={380 - h / 2} width={14} height={h} rx={7} fill="#ff6b8b" opacity={mic} />;
-        })}
-      </svg>
-      {/* Names pop on each word */}
-      {names.map((n, i) => (
-        <div key={n.k} style={{position: "absolute", left: 380 + i * 150, top: 520 - (i % 2) * 40, transform: `scale(${pop(n.k, 40 + i * 12, 9)}) rotate(${(i - 1) * 6}deg)`, background: n.c, border: "5px solid #000", borderRadius: 12, padding: "6px 14px", fontFamily: DISPLAY, fontSize: 40, color: "#000", boxShadow: "5px 5px 0 #000"}}>
-          {n.t}
-        </div>
-      ))}
-      <Stamp text="GTA 5" p={pop("gta", 90, 8)} color={YELLOW} x={680} y={150} rot={8} size={84} />
-    </Card>
-  );
-};
-
-// ---------------------------------------------------------------- Memoir of a Liberty City mobster
-const Memoir: React.FC<{cues: GraphicCues}> = ({cues}) => {
-  const {frame, at, pop, ramp} = useBeats(cues);
-  const table = spring({frame: frame - Math.min(at("mesa", 6), 6), fps: 30, config: {damping: 12}});
-  const book = spring({frame: frame - Math.min(at("libro", 30), 10), fps: 30, config: {damping: 10}});
-  const city = ramp("liberty", 70, 20);
-  return (
-    <Card accent={YELLOW} bg="linear-gradient(180deg, #1c140c 0%, #3a2814 100%)">
-      <div style={{position: "absolute", left: 40, right: 40, top: 470, height: 60, transform: `scale(${table})`, background: "#6b3f1e", border: "6px solid #000", borderRadius: 12}} />
-      {/* Book */}
-      <div style={{position: "absolute", left: W / 2 - 200, top: 90, width: 400, height: 380, transform: `scale(${book}) rotate(-4deg)`, background: "linear-gradient(180deg, #2b2b33, #111)", border: "8px solid #000", borderRadius: 12, boxShadow: "10px 10px 0 #000", overflow: "hidden"}}>
-        {/* Liberty City skyline reveals */}
-        <svg width={384} height={200} viewBox="0 0 384 200" style={{position: "absolute", left: 0, bottom: 0, opacity: city}}>
-          {Array.from({length: 9}).map((_, i) => <rect key={i} x={i * 44} y={200 - (40 + ((i * 37) % 120))} width={38} height={200} fill="#c9a94a" />)}
-          <path d="M 300 60 L 300 30 L 312 0 L 324 30 L 324 60 Z" fill="#c9a94a" />
-        </svg>
-        <div style={{position: "absolute", left: 0, right: 0, top: 26, textAlign: "center", fontFamily: DISPLAY, fontSize: 52, color: YELLOW, lineHeight: 1}}>MEMORIAS</div>
-        <div style={{position: "absolute", left: 0, right: 0, top: 90, textAlign: "center", fontFamily: BODY, fontWeight: 800, fontSize: 26, color: "#ddd"}}>de un exmafioso de</div>
-        <div style={{position: "absolute", left: 0, right: 0, top: 124, textAlign: "center", fontFamily: DISPLAY, fontSize: 46, color: "#fff", opacity: city}}>LIBERTY CITY</div>
-      </div>
-      <div style={{position: "absolute", left: 40, top: 30, transform: `scale(${pop("jason", 15)})`, transformOrigin: "left top", background: PINK, border: "5px solid #000", borderRadius: 10, padding: "4px 16px", fontFamily: DISPLAY, fontSize: 38, color: "#fff"}}>MESA DE JASON</div>
-    </Card>
-  );
-};
-
-// ---------------------------------------------------------------- Red Dead book about Flaco Hernandez
-const Flaco: React.FC<{cues: GraphicCues}> = ({cues}) => {
-  const {frame, at, pop, ramp} = useBeats(cues);
-  const book = spring({frame: frame - Math.min(at("libro", 6), 6), fps: 30, config: {damping: 12}});
-  const open = ramp("cuenta", 30, 14);
-  const name = pop("flaco", 50, 9);
-  const rdr = pop("red", 90, 9);
-  return (
-    <Card accent={ORANGE} bg="linear-gradient(180deg, #e8b27a 0%, #8a4a1e 100%)">
-      <div style={{position: "absolute", left: 40, top: 30, fontFamily: BODY, fontWeight: 800, fontSize: 30, color: "#3a1a05", transform: `scale(${pop("marina", 4)})`, transformOrigin: "left top"}}>⚓ MARINA DE BRIAN</div>
-      {/* Book pages */}
-      <div style={{position: "absolute", left: W / 2 - 330, top: 100, width: 660, height: 460, transform: `scale(${book})`}}>
-        <div style={{position: "absolute", left: 0, top: 0, width: 330, height: 460, background: "#fbf1d8", border: "6px solid #000", borderRadius: "16px 0 0 16px", transformOrigin: "right", transform: `perspective(900px) rotateY(${(1 - open) * 90}deg)`}}>
-          {/* Wanted-poster style figure */}
-          <div style={{margin: "30px auto 0", width: 220, height: 280, border: "4px solid #6b3a1a", background: "#f2e0b5", textAlign: "center", fontFamily: DISPLAY, fontSize: 40, color: "#6b3a1a", transform: `scale(${name})`}}>
-            WANTED
-            <div style={{fontSize: 130, lineHeight: 1.2}}>🤠</div>
-          </div>
-        </div>
-        <div style={{position: "absolute", left: 330, top: 0, width: 330, height: 460, background: "#fbf1d8", border: "6px solid #000", borderRadius: "0 16px 16px 0", padding: 26, boxSizing: "border-box", fontFamily: "Georgia, serif", fontSize: 26, color: "#3a2a1a", lineHeight: 1.35}}>
-          <div style={{fontFamily: DISPLAY, fontSize: 40, color: "#6b3a1a", transform: `scale(${name})`, transformOrigin: "left"}}>FLACO HERNÁNDEZ</div>
-          <div style={{opacity: open}}>El final del pistolero más temido del Oeste…</div>
-        </div>
-      </div>
-      <Stamp text="RED DEAD 2" p={rdr} color="#d40000" x={W / 2} y={640} rot={-5} size={80} />
-    </Card>
-  );
-};
-
-// ---------------------------------------------------------------- Sessanta Nove luxury brand
-const Brand: React.FC<{cues: GraphicCues}> = ({cues}) => {
-  const {frame, at, pop, ramp} = useBeats(cues);
-  const bag = spring({frame: frame - Math.min(at("marca", 6), 6), fps: 30, config: {damping: 12}});
-  const sixty = pop("sesenta", 40, 8);
-  const logo = ramp("logo", 80, 10);
-  return (
-    <Card accent={YELLOW} bg="linear-gradient(180deg, #2a1d0f 0%, #120c06 100%)">
-      {/* Handbag with SN monogram */}
-      <div style={{position: "absolute", left: 110, top: 160, width: 380, height: 360, transform: `scale(${bag})`}}>
-        <div style={{position: "absolute", left: 90, top: -90, width: 200, height: 140, border: "20px solid #5a3a16", borderBottom: "none", borderRadius: "100px 100px 0 0"}} />
-        <div style={{position: "absolute", inset: 0, background: "#7a5222", border: "8px solid #000", borderRadius: 30, boxShadow: "10px 10px 0 #000", overflow: "hidden"}}>
-          {Array.from({length: 12}).map((_, i) => (
-            <div key={i} style={{position: "absolute", left: 20 + (i % 4) * 90, top: 20 + Math.floor(i / 4) * 110, fontFamily: "Georgia, serif", fontWeight: 700, fontSize: 52, color: "#d9b56a", opacity: 0.85}}>SN</div>
-          ))}
-        </div>
-      </div>
-      <div style={{position: "absolute", right: 60, top: 60, fontFamily: "Georgia, serif", fontWeight: 700, fontSize: 52, color: "#d9b56a", letterSpacing: 4, transform: `scale(${bag})`}}>SESSANTA NOVE</div>
-      {/* 69 reveal */}
-      <div style={{position: "absolute", right: 90, top: 200, transform: `scale(${sixty}) rotate(-6deg)`, textAlign: "center"}}>
-        <div style={{fontFamily: DISPLAY, fontSize: 200, color: PINK, WebkitTextStroke: "10px #000", paintOrder: "stroke fill", lineHeight: 1}}>69</div>
-        <div style={{fontFamily: BODY, fontWeight: 800, fontSize: 28, color: "#fff"}}>"sesenta y nueve" 🇮🇹</div>
-      </div>
-      <div style={{position: "absolute", right: 70, bottom: 70, opacity: logo, fontFamily: BODY, fontWeight: 800, fontSize: 30, color: "#fff", background: "rgba(0,0,0,0.6)", padding: "8px 16px", borderRadius: 10}}>logo parodia de marca de lujo 👜</div>
-    </Card>
-  );
-};
-
-// ---------------------------------------------------------------- Skeeter's bar: South Park theory
-const Skeeters: React.FC<{cues: GraphicCues}> = ({cues}) => {
-  const {frame, at, pop} = useBeats(cues);
-  const sign = spring({frame: frame - Math.min(at("bar", 6), 6), fps: 30, config: {damping: 11}});
-  const flicker = frame % 40 < 3 ? 0.4 : 1;
-  const sp = pop("south", 60, 8);
-  const theory = pop("confirmado", 100, 8);
-  return (
-    <Card accent={CYAN} bg="linear-gradient(180deg, #0a0a1f 0%, #1a1030 100%)">
-      <div style={{position: "absolute", left: 0, right: 0, top: 90, textAlign: "center", transform: `scale(${sign})`}}>
-        <div style={{display: "inline-block", padding: "20px 50px", border: `8px solid ${PINK}`, borderRadius: 30, boxShadow: `0 0 40px ${PINK}, inset 0 0 30px ${PINK}`, fontFamily: DISPLAY, fontSize: 120, color: "#fff", textShadow: `0 0 20px ${PINK}, 0 0 50px ${PINK}`, opacity: flicker}}>
-          SKEETER'S
-        </div>
-        <div style={{fontFamily: BODY, fontWeight: 800, fontSize: 32, color: CYAN, marginTop: 14, letterSpacing: 6}}>BAR · HAMLET</div>
-      </div>
-      <div style={{position: "absolute", left: 0, right: 0, top: 420, textAlign: "center", transform: `scale(${sp})`}}>
-        <div style={{display: "inline-block", background: "#fff", border: "6px solid #000", borderRadius: 20, padding: "10px 30px", fontFamily: DISPLAY, fontSize: 70, color: "#000", boxShadow: "8px 8px 0 #000"}}>¿SOUTH PARK? 🤔</div>
-      </div>
-      <Stamp text="TEORÍA DE FANS" p={theory} color={YELLOW} x={W / 2} y={640} rot={-5} size={72} />
-    </Card>
-  );
-};
-
 // ---------------------------------------------------------------- AI-art illustration with voice-synced callouts
 export type Callout = {
   /** Spoken word (normalized) that triggers it, or a frame number relative to the scene. */
@@ -1442,6 +1360,500 @@ const ArtGraphic: React.FC<{art: string; callouts: Callout[]; cues: GraphicCues}
   );
 };
 
+// ================================================================ V2 illustrations (detailed 2D, layered light & depth)
+const Defs2: React.FC<{id: string}> = ({id}) => (
+  <defs>
+    <filter id={`${id}-glow`} x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="10" result="b" />
+      <feMerge>
+        <feMergeNode in="b" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <filter id={`${id}-soft`} x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="14" />
+    </filter>
+    <filter id={`${id}-shadow`} x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="14" stdDeviation="12" floodColor="#000" floodOpacity="0.45" />
+    </filter>
+  </defs>
+);
+
+const Tag2: React.FC<{x: number; y: number; p: number; text: string; color?: string; size?: number; rot?: number}> = ({x, y, p, text, color = GOLD, size = 28, rot = 0}) =>
+  p > 0.01 ? (
+    <div style={{position: "absolute", left: x, top: y, transform: `translate(-50%, -50%) rotate(${rot}deg) scale(${p})`, fontFamily: BODY, fontWeight: 800, fontSize: size, letterSpacing: 2, color: "#fff", background: "rgba(10,12,20,0.85)", border: `2px solid ${color}`, borderRadius: 12, padding: "6px 16px", whiteSpace: "nowrap", boxShadow: "0 10px 26px rgba(0,0,0,0.5)"}}>
+      {text}
+    </div>
+  ) : null;
+
+const Stamp2: React.FC<{x: number; y: number; p: number; text: string; color?: string; size?: number; rot?: number}> = ({x, y, p, text, color = GOLD, size = 54, rot = -8}) =>
+  p > 0.01 ? (
+    <div style={{position: "absolute", left: x, top: y, transform: `translate(-50%, -50%) rotate(${rot}deg) scale(${1.7 - 0.7 * Math.min(1, p)})`, opacity: Math.min(1, p * 1.5), fontFamily: DISPLAY, fontSize: size, color, border: `6px solid ${color}`, borderRadius: 14, padding: "0 20px", background: "rgba(0,0,0,0.5)", whiteSpace: "nowrap", letterSpacing: 2, textShadow: "0 4px 14px rgba(0,0,0,0.7)"}}>
+      {text}
+    </div>
+  ) : null;
+
+// ---------------------------------------------------------------- Podcast studio
+const PodcastV2: React.FC<{cues: GraphicCues}> = ({cues}) => {
+  const {frame, pop, ramp} = useBeats(cues);
+  const talk = React.useContext(TalkContext);
+  const speaking = talk.some(([a, b]) => frame >= a && frame < b + 2);
+  const onAir = ramp("podcast", 8, 6);
+  const flick = onAir < 1 ? (frame % 4 < 2 ? 0.4 : 1) : 1;
+  const names = [
+    {k: "michael", t: "MICHAEL", x: 430, c: "#4cc9f0"},
+    {k: "franklin", t: "FRANKLIN", x: 580, c: "#4ade80"},
+    {k: "trevor", t: "TREVOR", x: 730, c: "#fb923c"},
+  ];
+  const string = ramp("trevor", 70, 16);
+  return (
+    <Card accent={GOLD} bg="#120a14">
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{position: "absolute", inset: 0}}>
+        <Defs2 id="pc" />
+        <defs>
+          <linearGradient id="pcWall" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#2a1430" />
+            <stop offset="100%" stopColor="#140a18" />
+          </linearGradient>
+          <linearGradient id="pcDesk" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#6b3f22" />
+            <stop offset="100%" stopColor="#3a2112" />
+          </linearGradient>
+          <linearGradient id="pcMetal" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#5b6170" />
+            <stop offset="45%" stopColor="#e6e9f0" />
+            <stop offset="100%" stopColor="#3b404c" />
+          </linearGradient>
+          <linearGradient id="pcCork" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#c08a52" />
+            <stop offset="100%" stopColor="#8a5a2e" />
+          </linearGradient>
+          <radialGradient id="pcRed" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="rgba(255,60,60,0.45)" />
+            <stop offset="100%" stopColor="rgba(255,60,60,0)" />
+          </radialGradient>
+        </defs>
+        <rect width={W} height={H} fill="url(#pcWall)" />
+        {/* acoustic foam panels */}
+        {Array.from({length: 4}).map((_, i) => (
+          <g key={i} transform={`translate(${40 + i * 70} 60)`}>
+            {Array.from({length: 5}).map((__, j) => (
+              <rect key={j} x={0} y={j * 70} width={56} height={60} rx={10} fill={j % 2 ? "#2f1838" : "#38203f"} stroke="#1a0c1f" strokeWidth={3} />
+            ))}
+          </g>
+        ))}
+        {/* red ON AIR ambient light */}
+        <circle cx={760} cy={110} r={260} fill="url(#pcRed)" opacity={onAir * flick} />
+        {/* corkboard */}
+        <g filter="url(#pc-shadow)">
+          <rect x={340} y={150} width={500} height={250} rx={14} fill="url(#pcCork)" stroke="#4a2e14" strokeWidth={10} />
+        </g>
+        {Array.from({length: 60}).map((_, i) => (
+          <circle key={i} cx={355 + random(`ck${i}`) * 470} cy={165 + random(`cy${i}`) * 220} r={2} fill="#6b4320" opacity={0.6} />
+        ))}
+        {/* polaroids with silhouettes */}
+        {names.map((n, i) => {
+          const s = spring({frame: frame - 6 - i * 4, fps: 30, config: {damping: 12}});
+          return (
+            <g key={n.k} transform={`translate(${n.x} ${265}) rotate(${(i - 1) * 5}) scale(${s})`}>
+              <rect x={-55} y={-85} width={110} height={140} rx={4} fill="#f5f1e6" filter="url(#pc-shadow)" />
+              <rect x={-45} y={-75} width={90} height={95} fill="#2a2f3d" />
+              <circle cx={0} cy={-38} r={18} fill="#0e1018" />
+              <path d="M -32 20 Q -30 -12 0 -14 Q 30 -12 32 20 Z" fill="#0e1018" />
+              <circle cx={0} cy={-80} r={8} fill="#e02424" stroke="#600" strokeWidth={2} />
+            </g>
+          );
+        })}
+        {/* red string connecting */}
+        <path d={`M 430 185 L ${430 + 150 * Math.min(1, string * 2)} 185`} stroke="#d01818" strokeWidth={4} />
+        <path d={`M 580 185 L ${580 + 150 * Math.max(0, string * 2 - 1)} 185`} stroke="#d01818" strokeWidth={4} />
+        {/* desk */}
+        <rect x={0} y={560} width={W} height={180} fill="url(#pcDesk)" />
+        <rect x={0} y={556} width={W} height={10} fill="#8a5530" />
+        {/* microphone on boom */}
+        <path d="M 900 300 L 700 360 L 640 430" stroke="#1b1e27" strokeWidth={18} strokeLinecap="round" fill="none" />
+        <path d="M 900 300 L 700 360 L 640 430" stroke="#3b4150" strokeWidth={8} strokeLinecap="round" fill="none" />
+        <g transform="translate(600 470)" filter="url(#pc-shadow)">
+          <ellipse cx={0} cy={0} rx={58} ry={60} fill="none" stroke="#2b2f3a" strokeWidth={8} />
+          <rect x={-42} y={-90} width={84} height={150} rx={42} fill="url(#pcMetal)" stroke="#1b1e27" strokeWidth={5} />
+          {Array.from({length: 9}).map((_, i) => (
+            <line key={i} x1={-38} y1={-70 + i * 13} x2={38} y2={-70 + i * 13} stroke="#59606f" strokeWidth={3} opacity={0.7} />
+          ))}
+          <rect x={-46} y={8} width={92} height={14} rx={6} fill="#1b1e27" />
+          <rect x={-8} y={60} width={16} height={40} fill="#2b2f3a" />
+        </g>
+        {/* voice waves from the mic */}
+        {speaking
+          ? [0, 1, 2].map((k) => {
+              const t = ((frame + k * 8) % 24) / 24;
+              return <path key={k} d={`M ${520 - t * 60} ${380 - t * 40} Q ${480 - t * 90} 470 ${520 - t * 60} ${560 + t * 40}`} stroke="#ff9a9a" strokeWidth={5} fill="none" opacity={1 - t} />;
+            })
+          : null}
+        {/* ON AIR sign */}
+        <g transform="translate(760 90)" opacity={flick}>
+          <rect x={-120} y={-38} width={240} height={76} rx={16} fill={onAir > 0 ? "#e11d48" : "#3a1018"} stroke="#0b0f1f" strokeWidth={5} filter={onAir > 0 ? "url(#pc-glow)" : undefined} />
+          <text x={0} y={14} textAnchor="middle" fontFamily="Anton, Impact, sans-serif" fontSize={44} fill={onAir > 0 ? "#fff" : "#7a3040"} letterSpacing={4}>ON AIR</text>
+        </g>
+      </svg>
+      {names.map((n, i) => (
+        <Tag2 key={n.k} x={n.x} y={i === 1 ? 378 : 360} p={pop(n.k, 40 + i * 12, 10)} text={n.t} color={n.c} size={19} />
+      ))}
+      <Stamp2 x={760} y={640} p={pop("gta", 90, 8)} text="GTA 5" />
+    </Card>
+  );
+};
+
+// ---------------------------------------------------------------- Memoir on a noir desk
+const MemoirV2: React.FC<{cues: GraphicCues}> = ({cues}) => {
+  const {frame, at, pop, ramp} = useBeats(cues);
+  const book = spring({frame: frame - Math.min(at("libro", 30), 10), fps: 30, config: {damping: 11}});
+  const title = ramp("memorias", 60, 14);
+  const city = ramp("liberty", 80, 22);
+  return (
+    <Card accent={GOLD} bg="#100b08">
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{position: "absolute", inset: 0}}>
+        <Defs2 id="mm" />
+        <defs>
+          <linearGradient id="mmWall" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#1d1410" />
+            <stop offset="100%" stopColor="#0d0907" />
+          </linearGradient>
+          <linearGradient id="mmTable" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#5e3518" />
+            <stop offset="100%" stopColor="#2a160a" />
+          </linearGradient>
+          <radialGradient id="mmLamp" cx="30%" cy="20%" r="75%">
+            <stop offset="0%" stopColor="rgba(255,200,120,0.55)" />
+            <stop offset="100%" stopColor="rgba(255,200,120,0)" />
+          </radialGradient>
+          <linearGradient id="mmLeather" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#7a3b1c" />
+            <stop offset="60%" stopColor="#53260f" />
+            <stop offset="100%" stopColor="#3a1a09" />
+          </linearGradient>
+          <linearGradient id="mmGold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#fff1b8" />
+            <stop offset="50%" stopColor="#e2b23f" />
+            <stop offset="100%" stopColor="#8a6414" />
+          </linearGradient>
+          <linearGradient id="mmWhisky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#f0a33a" />
+            <stop offset="100%" stopColor="#9a4f10" />
+          </linearGradient>
+        </defs>
+        <rect width={W} height={H} fill="url(#mmWall)" />
+        {/* window blinds light stripes (noir) */}
+        {Array.from({length: 7}).map((_, i) => (
+          <rect key={i} x={480} y={40 + i * 34} width={380} height={14} fill="rgba(255,220,160,0.07)" transform="skewX(-18)" />
+        ))}
+        <rect x={0} y={430} width={W} height={310} fill="url(#mmTable)" />
+        {Array.from({length: 6}).map((_, i) => (
+          <path key={i} d={`M 0 ${470 + i * 45} Q 450 ${460 + i * 45 + (i % 2 ? 10 : -10)} 900 ${472 + i * 45}`} stroke="rgba(0,0,0,0.25)" strokeWidth={3} fill="none" />
+        ))}
+        <rect width={W} height={H} fill="url(#mmLamp)" />
+        {/* lamp */}
+        <g transform="translate(150 60)">
+          <path d="M -70 120 L 70 120 L 40 30 L -40 30 Z" fill="#2f5a3a" stroke="#0b0f1f" strokeWidth={5} />
+          <ellipse cx={0} cy={120} rx={70} ry={12} fill="#ffd690" filter="url(#mm-glow)" />
+          <rect x={-6} y={130} width={12} height={230} fill="#c9a24a" />
+          <ellipse cx={0} cy={372} rx={60} ry={14} fill="#a8852f" stroke="#0b0f1f" strokeWidth={4} />
+        </g>
+        {/* whisky glass */}
+        <g transform="translate(640 420)" filter="url(#mm-shadow)">
+          <path d="M -48 -90 L 48 -90 L 40 20 L -40 20 Z" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.6)" strokeWidth={4} />
+          <path d="M -44 -40 L 44 -40 L 40 20 L -40 20 Z" fill="url(#mmWhisky)" opacity={0.9} />
+          <rect x={-22} y={-58} width={30} height={26} rx={6} fill="rgba(255,255,255,0.55)" transform="rotate(12)" />
+          <path d="M -36 -84 L -32 10" stroke="rgba(255,255,255,0.5)" strokeWidth={5} />
+        </g>
+        {/* smoke wisps */}
+        {[0, 1].map((k) => (
+          <path key={k} d={`M ${740 + k * 20} 400 C ${720 + Math.sin(frame / 12 + k) * 30} 330, ${780 - Math.sin(frame / 10) * 30} 270, ${750 + k * 10} 200`} stroke="rgba(220,220,230,0.25)" strokeWidth={10} fill="none" strokeLinecap="round" filter="url(#mm-soft)" />
+        ))}
+        {/* fedora */}
+        <g transform="translate(760 380)" filter="url(#mm-shadow)">
+          <ellipse cx={0} cy={30} rx={120} ry={30} fill="#2b2520" stroke="#0b0f1f" strokeWidth={5} />
+          <path d="M -70 30 Q -70 -50 0 -54 Q 70 -50 70 30 Z" fill="#3a322b" stroke="#0b0f1f" strokeWidth={5} />
+          <path d="M -70 8 Q 0 20 70 8 L 70 26 Q 0 36 -70 26 Z" fill="#141010" />
+        </g>
+        {/* memoir book */}
+        <g transform={`translate(470 ${560 + (1 - book) * 300}) rotate(-8)`} filter="url(#mm-shadow)">
+          <rect x={-200} y={-120} width={400} height={240} rx={14} fill="#f3e6c8" />
+          <rect x={-200} y={-136} width={400} height={240} rx={14} fill="url(#mmLeather)" stroke="#2a1206" strokeWidth={6} />
+          <rect x={-200} y={-136} width={36} height={240} fill="rgba(0,0,0,0.25)" />
+          {[0, 1, 2].map((k) => <rect key={k} x={-196} y={-100 + k * 70} width={28} height={8} fill="url(#mmGold)" />)}
+          <rect x={-150} y={-118} width={330} height={204} rx={8} fill="none" stroke="url(#mmGold)" strokeWidth={3} opacity={0.8} />
+          {/* gold skyline */}
+          <g opacity={city} transform={`translate(15 30) scale(1 ${0.6 + 0.4 * city})`}>
+            {[[-120, 40], [-90, 70], [-60, 50], [-30, 95], [0, 60], [30, 110], [60, 75], [90, 55], [120, 85]].map(([x, h], i) => (
+              <rect key={i} x={x} y={40 - h} width={26} height={h} fill="url(#mmGold)" />
+            ))}
+            <path d="M 34 -70 L 43 -100 L 52 -70 Z" fill="url(#mmGold)" />
+          </g>
+          <text x={15} y={-70} textAnchor="middle" fontFamily="Georgia, serif" fontWeight={700} fontSize={40} letterSpacing={6} fill="url(#mmGold)" opacity={title}>MEMORIAS</text>
+          <text x={15} y={95} textAnchor="middle" fontFamily="Georgia, serif" fontWeight={700} fontSize={26} letterSpacing={5} fill="url(#mmGold)" opacity={city}>LIBERTY CITY</text>
+        </g>
+      </svg>
+      <Tag2 x={160} y={50} p={pop("mesa", 10)} text="MESA DE JASON" />
+      <Tag2 x={720} y={170} p={pop("exmafioso", 70)} text="EXMAFIOSO 🕴️" color="#e2b23f" size={24} rot={4} />
+    </Card>
+  );
+};
+
+// ---------------------------------------------------------------- Red Dead book at the marina
+const FlacoV2: React.FC<{cues: GraphicCues}> = ({cues}) => {
+  const {frame, at, pop, ramp} = useBeats(cues);
+  const book = spring({frame: frame - Math.min(at("libro", 20), 8), fps: 30, config: {damping: 12}});
+  const open = ramp("cuenta", 30, 16);
+  const name = ramp("flaco", 50, 14);
+  return (
+    <Card accent={ORANGE} bg="#1a0f08">
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{position: "absolute", inset: 0}}>
+        <Defs2 id="fl" />
+        <defs>
+          <linearGradient id="flSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#3b2a6b" />
+            <stop offset="45%" stopColor="#f08a4b" />
+            <stop offset="70%" stopColor="#ffd39a" />
+          </linearGradient>
+          <linearGradient id="flSea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#d97a49" />
+            <stop offset="100%" stopColor="#2b2350" />
+          </linearGradient>
+          <linearGradient id="flWood" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#8a5a34" />
+            <stop offset="100%" stopColor="#4a2c16" />
+          </linearGradient>
+          <linearGradient id="flPage" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#e9d6a8" />
+            <stop offset="85%" stopColor="#fbefd2" />
+            <stop offset="100%" stopColor="#d9c08c" />
+          </linearGradient>
+        </defs>
+        <rect width={W} height={330} fill="url(#flSky)" />
+        <circle cx={640} cy={250} r={70} fill="#ffe6a8" filter="url(#fl-glow)" />
+        <rect y={290} width={W} height={160} fill="url(#flSea)" />
+        {Array.from({length: 10}).map((_, i) => (
+          <rect key={i} x={560 + Math.sin(frame / 8 + i) * 10} y={300 + i * 12} width={160 - i * 10} height={4} rx={2} fill="rgba(255,230,170,0.55)" />
+        ))}
+        {/* boats silhouettes */}
+        {[[150, 300], [330, 310], [820, 305]].map(([x, y], i) => (
+          <g key={i} transform={`translate(${x} ${y + Math.sin(frame / 15 + i) * 3})`}>
+            <path d="M -60 0 L 60 0 L 45 22 L -48 22 Z" fill="#3a2440" />
+            <line x1={0} y1={0} x2={0} y2={-110} stroke="#3a2440" strokeWidth={4} />
+          </g>
+        ))}
+        {/* dock table */}
+        <rect y={420} width={W} height={320} fill="url(#flWood)" />
+        {Array.from({length: 5}).map((_, i) => <line key={i} x1={0} y1={470 + i * 60} x2={W} y2={470 + i * 60} stroke="rgba(0,0,0,0.35)" strokeWidth={4} />)}
+        {/* open book */}
+        <g transform={`translate(500 ${560 + (1 - book) * 300})`} filter="url(#fl-shadow)">
+          <path d="M -300 -160 Q -150 -185 0 -150 L 0 140 Q -150 110 -300 135 Z" fill="url(#flPage)" stroke="#6b4a24" strokeWidth={4} />
+          <g transform={`translate(0 0) scale(${0.2 + 0.8 * open} 1)`} style={{transformOrigin: "0px 0px"}}>
+            <path d="M 0 -150 Q 150 -185 300 -160 L 300 135 Q 150 110 0 140 Z" fill="url(#flPage)" stroke="#6b4a24" strokeWidth={4} />
+          </g>
+          <line x1={0} y1={-150} x2={0} y2={140} stroke="#8a6a3a" strokeWidth={5} />
+          {/* wanted poster on left page */}
+          <g transform="translate(-150 -10) rotate(-3)">
+            <rect x={-95} y={-125} width={190} height={240} fill="#f0dcae" stroke="#7a4a1a" strokeWidth={4} />
+            <text x={0} y={-88} textAnchor="middle" fontFamily="Georgia, serif" fontWeight={900} fontSize={38} fill="#4a2a10">WANTED</text>
+            {/* cowboy silhouette */}
+            <g transform="translate(0 10)" fill="#3a2210">
+              <ellipse cx={0} cy={-52} rx={52} ry={9} />
+              <path d="M -26 -54 Q -24 -88 0 -88 Q 24 -88 26 -54 Z" />
+              <circle cx={0} cy={-32} r={18} />
+              <path d="M -52 60 L -38 -12 Q 0 -24 38 -12 L 52 60 Z" />
+              <path d="M -38 -6 L 38 -6 L 48 22 L -48 22 Z" fill="#7a4a1a" />
+            </g>
+            <text x={0} y={100} textAnchor="middle" fontFamily="Georgia, serif" fontWeight={700} fontSize={22} fill="#4a2a10">$ 5,000</text>
+          </g>
+          {/* right page text */}
+          <g opacity={open}>
+            <text x={150} y={-95} textAnchor="middle" fontFamily="Georgia, serif" fontWeight={900} fontSize={30} fill="#3a2210" opacity={name}>FLACO</text>
+            <text x={150} y={-60} textAnchor="middle" fontFamily="Georgia, serif" fontWeight={900} fontSize={30} fill="#3a2210" opacity={name}>HERNÁNDEZ</text>
+            {Array.from({length: 7}).map((_, i) => <rect key={i} x={50} y={-30 + i * 22} width={200 - (i % 3) * 30} height={7} rx={3} fill="#9a7a4a" opacity={0.55} />)}
+          </g>
+        </g>
+        {/* revolver */}
+        <g transform="translate(760 640) rotate(-14)" filter="url(#fl-shadow)">
+          <rect x={-110} y={-14} width={150} height={24} rx={6} fill="#5b616f" stroke="#1b1e27" strokeWidth={4} />
+          <circle cx={42} cy={0} r={26} fill="#4a4f5c" stroke="#1b1e27" strokeWidth={4} />
+          <path d="M 50 10 Q 60 70 100 80 L 120 60 Q 90 50 80 10 Z" fill="#7a4524" stroke="#1b1e27" strokeWidth={4} />
+        </g>
+      </svg>
+      <Tag2 x={180} y={50} p={pop("marina", 4)} text="⚓ MARINA DE BRIAN" />
+      <Stamp2 x={720} y={110} p={pop("red", 90, 8)} text="RED DEAD 2" color="#ff4b4b" rot={6} />
+    </Card>
+  );
+};
+
+// ---------------------------------------------------------------- Luxury boutique handbag
+const BrandV2: React.FC<{cues: GraphicCues}> = ({cues}) => {
+  const {frame, at, pop, ramp} = useBeats(cues);
+  const bag = spring({frame: frame - Math.min(at("marca", 6), 6), fps: 30, config: {damping: 12}});
+  const sn = ramp("marca", 20, 16);
+  const tag = pop("sesenta", 40, 8);
+  const swing = Math.sin(frame / 10) * 6 * (tag > 0.5 ? 1 : 0);
+  const logo = pop("logo", 80, 10);
+  return (
+    <Card accent={GOLD} bg="#2a1420">
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{position: "absolute", inset: 0}}>
+        <Defs2 id="br" />
+        <defs>
+          <linearGradient id="brWall" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#f4c6d7" />
+            <stop offset="100%" stopColor="#c98aa5" />
+          </linearGradient>
+          <radialGradient id="brSpot" cx="55%" cy="0%" r="80%">
+            <stop offset="0%" stopColor="rgba(255,255,255,0.7)" />
+            <stop offset="100%" stopColor="rgba(255,255,255,0)" />
+          </radialGradient>
+          <linearGradient id="brLeather" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#d08a52" />
+            <stop offset="55%" stopColor="#9a5a2c" />
+            <stop offset="100%" stopColor="#6b3a18" />
+          </linearGradient>
+          <linearGradient id="brMarble" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#d9dde6" />
+            <stop offset="50%" stopColor="#ffffff" />
+            <stop offset="100%" stopColor="#c7ccd6" />
+          </linearGradient>
+          <linearGradient id="brGold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#fff1b8" />
+            <stop offset="50%" stopColor="#e2b23f" />
+            <stop offset="100%" stopColor="#8a6414" />
+          </linearGradient>
+        </defs>
+        <rect width={W} height={H} fill="url(#brWall)" />
+        {/* shelves with small bags */}
+        {[0, 1].map((side) =>
+          [0, 1, 2].map((row) => (
+            <g key={`${side}${row}`} transform={`translate(${side ? 760 : 40} ${110 + row * 150})`}>
+              <rect x={0} y={60} width={110} height={10} fill="#fff" opacity={0.85} />
+              <rect x={20} y={20} width={70} height={42} rx={8} fill={["#3a2a2a", "#8a5a3a", "#1f1f2a"][(row + side) % 3]} />
+            </g>
+          )),
+        )}
+        <rect width={W} height={H} fill="url(#brSpot)" />
+        {/* pedestal */}
+        <g filter="url(#br-shadow)">
+          <rect x={290} y={520} width={360} height={220} fill="url(#brMarble)" />
+          <ellipse cx={470} cy={520} rx={180} ry={34} fill="#ffffff" stroke="#c7ccd6" strokeWidth={3} />
+          <path d="M 330 560 Q 400 600 380 680 M 560 540 Q 520 620 600 700" stroke="#b9bfca" strokeWidth={3} fill="none" />
+        </g>
+        {/* handbag */}
+        <g transform={`translate(480 ${420 + (1 - bag) * 300})`} filter="url(#br-shadow)">
+          <path d="M -110 -60 Q -110 -170 0 -170 Q 110 -170 110 -60" stroke="url(#brGold)" strokeWidth={10} fill="none" strokeDasharray="14 6" />
+          <path d="M -170 -60 Q -175 70 -150 100 L 150 100 Q 175 70 170 -60 Z" fill="url(#brLeather)" stroke="#3a1d0a" strokeWidth={6} />
+          <path d="M -170 -60 Q 0 -30 170 -60 L 170 -40 Q 0 -10 -170 -40 Z" fill="rgba(0,0,0,0.2)" />
+          <rect x={-26} y={-52} width={52} height={60} rx={10} fill="#8a4f24" stroke="#3a1d0a" strokeWidth={5} />
+          <rect x={-16} y={-14} width={32} height={22} rx={5} fill="url(#brGold)" stroke="#6b4a10" strokeWidth={3} />
+          <path d="M -150 -40 Q -120 40 -140 90" stroke="rgba(255,255,255,0.25)" strokeWidth={8} fill="none" />
+          <text x={0} y={70} textAnchor="middle" fontFamily="Georgia, serif" fontWeight={700} fontSize={64} fill="url(#brGold)" opacity={sn} letterSpacing={6}>SN</text>
+        </g>
+        {/* hanging price tag */}
+        <g transform={`translate(660 330) rotate(${12 + swing})`} opacity={tag > 0.02 ? 1 : 0}>
+          <line x1={0} y1={-80} x2={0} y2={-10} stroke="#3a1d0a" strokeWidth={3} />
+          <g transform={`scale(${tag})`}>
+            <path d="M -60 -10 L 60 -10 L 60 90 L -60 90 L -60 10 Z" fill="#ff4fa0" stroke="#0b0f1f" strokeWidth={5} />
+            <circle cx={0} cy={4} r={7} fill="#fff" stroke="#0b0f1f" strokeWidth={3} />
+            <text x={0} y={72} textAnchor="middle" fontFamily="Anton, Impact, sans-serif" fontSize={58} fill="#fff">69</text>
+          </g>
+        </g>
+      </svg>
+      <Tag2 x={W / 2} y={46} p={pop("marca", 6)} text="SESSANTA NOVE" />
+      <Tag2 x={760} y={500} p={tag} text={'"sesenta y nueve" 🇮🇹'} color="#ff4fa0" size={22} rot={-3} />
+      <Tag2 x={W / 2 + 40} y={640} p={logo} text="LOGO PARODIA DE MARCA DE LUJO" size={22} />
+    </Card>
+  );
+};
+
+// ---------------------------------------------------------------- Swamp-town dive bar at night
+const SkeetersV2: React.FC<{cues: GraphicCues}> = ({cues}) => {
+  const {frame, pop, ramp} = useBeats(cues);
+  const neon = ramp("bar", 10, 8);
+  const flick = neon < 1 ? (frame % 3 === 0 ? 0.2 : 1) : frame % 61 < 2 ? 0.55 : 1;
+  const think = pop("south", 60, 9);
+  return (
+    <Card accent={PINK} bg="#070912">
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{position: "absolute", inset: 0}}>
+        <Defs2 id="sk" />
+        <defs>
+          <linearGradient id="skSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#0a0f2b" />
+            <stop offset="100%" stopColor="#2a1a45" />
+          </linearGradient>
+          <linearGradient id="skWood" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#4a3424" />
+            <stop offset="100%" stopColor="#2e1f15" />
+          </linearGradient>
+          <linearGradient id="skGround" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#1a1c2a" />
+            <stop offset="100%" stopColor="#0b0c14" />
+          </linearGradient>
+          <radialGradient id="skPink" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="rgba(255,60,199,0.55)" />
+            <stop offset="100%" stopColor="rgba(255,60,199,0)" />
+          </radialGradient>
+        </defs>
+        <rect width={W} height={H} fill="url(#skSky)" />
+        {Array.from({length: 40}).map((_, i) => (
+          <circle key={i} cx={random(`st${i}`) * W} cy={random(`sy${i}`) * 260} r={1.5 + random(`sr${i}`) * 1.5} fill="#fff" opacity={0.4 + 0.6 * Math.abs(Math.sin(frame / 20 + i))} />
+        ))}
+        <circle cx={780} cy={90} r={46} fill="#fff6d8" filter="url(#sk-glow)" />
+        {/* palms */}
+        {[[120, 1], [820, -1]].map(([x, d], i) => (
+          <g key={i} transform={`translate(${x} 560)`}>
+            <path d={`M 0 0 Q ${10 * d} -150 ${-10 * d} -300`} stroke="#0d0f1c" strokeWidth={18} fill="none" />
+            {[-60, -20, 20, 60, 100, -100].map((a, k) => (
+              <path key={k} d={`M ${-10 * d} -300 q ${Math.cos(((a + Math.sin(frame / 20) * 4) * Math.PI) / 180) * 120} ${Math.sin(((a - 90) * Math.PI) / 180) * 40 + 30} ${Math.cos(((a + Math.sin(frame / 20) * 4) * Math.PI) / 180) * 150} 60`} stroke="#0d0f1c" strokeWidth={12} fill="none" strokeLinecap="round" />
+            ))}
+          </g>
+        ))}
+        {/* ground + wet reflections */}
+        <rect y={560} width={W} height={180} fill="url(#skGround)" />
+        <ellipse cx={450} cy={640} rx={260} ry={40} fill="url(#skPink)" opacity={neon * flick} />
+        {/* bar building */}
+        <g filter="url(#sk-shadow)">
+          <rect x={250} y={330} width={420} height={240} fill="url(#skWood)" stroke="#120c08" strokeWidth={6} />
+          {Array.from({length: 9}).map((_, i) => <line key={i} x1={250} y1={355 + i * 26} x2={670} y2={355 + i * 26} stroke="rgba(0,0,0,0.35)" strokeWidth={3} />)}
+          <path d="M 230 330 L 460 270 L 690 330 Z" fill="#2a1d14" stroke="#120c08" strokeWidth={6} />
+        </g>
+        {/* windows */}
+        {[300, 540].map((x, i) => (
+          <g key={i}>
+            <rect x={x} y={400} width={90} height={70} fill="#ffcf73" opacity={0.9} filter="url(#sk-glow)" />
+            <line x1={x + 45} y1={400} x2={x + 45} y2={470} stroke="#4a3424" strokeWidth={6} />
+          </g>
+        ))}
+        <rect x={430} y={430} width={70} height={140} fill="#1a110b" stroke="#120c08" strokeWidth={5} />
+        <circle cx={488} cy={505} r={5} fill="#e2b23f" />
+        {/* neon sign */}
+        <g transform="translate(460 230)" opacity={flick}>
+          <rect x={-190} y={-52} width={380} height={104} rx={20} fill="#140818" stroke="#3a1440" strokeWidth={6} />
+          <rect x={-178} y={-40} width={356} height={80} rx={14} fill="none" stroke="#ff3cc7" strokeWidth={5} opacity={neon} filter="url(#sk-glow)" />
+          <text x={0} y={18} textAnchor="middle" fontFamily="Anton, Impact, sans-serif" fontSize={56} fill={neon > 0 ? "#fff" : "#3a1440"} letterSpacing={4} filter={neon > 0 ? "url(#sk-glow)" : undefined}>SKEETER'S</text>
+          <line x1={-120} y1={52} x2={-120} y2={100} stroke="#1a1020" strokeWidth={8} />
+          <line x1={120} y1={52} x2={120} y2={100} stroke="#1a1020" strokeWidth={8} />
+        </g>
+        {/* fog */}
+        {[0, 1, 2].map((k) => (
+          <ellipse key={k} cx={((frame * (0.6 + k * 0.3) + k * 300) % 1300) - 200} cy={560 + k * 30} rx={260} ry={34} fill="rgba(200,210,255,0.10)" filter="url(#sk-soft)" />
+        ))}
+      </svg>
+      {/* thought bubble */}
+      {think > 0.01 ? (
+        <div style={{position: "absolute", left: 700, top: 410, transform: `translate(-50%, -50%) scale(${think})`}}>
+          <div style={{fontFamily: BODY, fontWeight: 900, fontSize: 34, color: "#111", background: "#fff", borderRadius: 30, padding: "14px 24px", boxShadow: "0 14px 34px rgba(0,0,0,0.55)", whiteSpace: "nowrap"}}>¿SOUTH PARK? 🤔</div>
+          <div style={{position: "absolute", left: 30, bottom: -26, width: 22, height: 22, borderRadius: "50%", background: "#fff"}} />
+          <div style={{position: "absolute", left: 14, bottom: -46, width: 12, height: 12, borderRadius: "50%", background: "#fff"}} />
+        </div>
+      ) : null}
+      <Tag2 x={540} y={670} p={pop("hamlet", 40)} text="BAR · HAMLET" size={22} />
+      <Stamp2 x={720} y={130} p={pop("confirmado", 100, 8)} text="TEORÍA DE FANS" size={40} rot={6} />
+    </Card>
+  );
+};
+
 export const SceneGraphicView: React.FC<{graphic?: SceneGraphic; art?: string; callouts?: Callout[]; cues?: GraphicCues; talk?: [number, number][]}> = ({graphic, art, callouts = [], cues = {}, talk = []}) => (
   <TalkContext.Provider value={talk}>
     {art ? <ArtGraphic art={art} callouts={callouts} cues={cues} /> : graphic ? <GraphicSwitch graphic={graphic} cues={cues} /> : null}
@@ -1501,15 +1913,15 @@ const GraphicSwitch: React.FC<{graphic: SceneGraphic; cues: GraphicCues}> = ({gr
     case "hunt":
       return <Hunt cues={cues} />;
     case "podcast":
-      return <Podcast cues={cues} />;
+      return <PodcastV2 cues={cues} />;
     case "memoir":
-      return <Memoir cues={cues} />;
+      return <MemoirV2 cues={cues} />;
     case "flaco":
-      return <Flaco cues={cues} />;
+      return <FlacoV2 cues={cues} />;
     case "brand":
-      return <Brand cues={cues} />;
+      return <BrandV2 cues={cues} />;
     case "skeeters":
-      return <Skeeters cues={cues} />;
+      return <SkeetersV2 cues={cues} />;
     default:
       return null;
   }
