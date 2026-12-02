@@ -25,6 +25,7 @@ import * as Miami from "./compositions/gtaMiamiData";
 import * as FloridaMan from "./compositions/gtaFloridaManData";
 import * as Lanzamiento from "./compositions/gtaLanzamientoData";
 import * as Historia from "./compositions/gtaHistoriaData";
+import * as Mundo from "./compositions/gtaMundoData";
 import {GTAStory, gtaStoryDuration} from "./templates/gta/GTAStory";
 
 const GTA_5_DETALLES = [
@@ -363,6 +364,23 @@ export const RemotionRoot: React.FC = () => {
             captions: Historia.STORY_CAPTIONS,
             keywords: Historia.STORY_KEYWORDS,
             voiceTrack: Historia.STORY_VOICE,
+            handle: "@WoloByte",
+            autoSfx: true,
+          }}
+        />
+        <Composition
+          id="GTA6MundoVsGTA5"
+          component={GTAStory}
+          durationInFrames={gtaStoryDuration(Mundo.MUNDO_TIMING)}
+          fps={30}
+          width={1080}
+          height={1920}
+          defaultProps={{
+            scenes: Mundo.MUNDO_SCENES,
+            timing: Mundo.MUNDO_TIMING,
+            captions: Mundo.MUNDO_CAPTIONS,
+            keywords: Mundo.MUNDO_KEYWORDS,
+            voiceTrack: Mundo.MUNDO_VOICE_TRACK,
             handle: "@WoloByte",
             autoSfx: true,
           }}

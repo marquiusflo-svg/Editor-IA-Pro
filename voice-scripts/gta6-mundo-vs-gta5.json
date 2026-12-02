@@ -1,0 +1,26 @@
+{
+  "name": "gta6-mundo-vs-gta5",
+  "voice": "public/voice/ref/wolo.wav",
+  "language": "es",
+  "fps": 30,
+  "outDir": "public/voice/gta6-mundo-vs-gta5",
+  "model": "v3",
+  "padStart": 0.12,
+  "padEnd": 0.28,
+  "defaults": {"exaggeration": 0.55, "cfgWeight": 0.45, "temperature": 0.8, "seed": 11},
+  "pronounce": {
+    "Red Dead 2": "Red Ded dos",
+    "170": "ciento setenta",
+    "Leonida": "Leónida",
+    "Blaine County": "Bléin Caunti",
+    "like": "laik"
+  },
+  "scenes": [
+    {"id": "hook", "text": "¿Qué tan grande es el mundo de GTA 6 comparado con GTA 5?", "exaggeration": 0.7, "cfgWeight": 0.35},
+    {"id": "contexto", "text": "Los Santos y Blaine County fueron nuestro hogar por más de diez años."},
+    {"id": "contraste", "text": "Rockstar dice que Leonida mide el doble que GTA 5 y tres veces Red Dead 2.", "exaggeration": 0.6},
+    {"id": "inmersion", "text": "Seis regiones, huracanes y más de 170 especies de animales. Leonida está viva."},
+    {"id": "veredicto", "text": "¿Entonces GTA 5 se quedó chico? Para mí, no hay comparación.", "exaggeration": 0.65},
+    {"id": "cierre", "text": "Dale like si quieres la parte dos, y sígueme en @WoloByte para más contenido.", "exaggeration": 0.65}
+  ]
+}
