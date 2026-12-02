@@ -381,7 +381,7 @@ const colors = useColorScheme("dark"); // colors.bg, colors.text, colors.accent
 
 ## Agent Skills
 
-This project has 8 specialized skills installed. They provide deep domain knowledge — use them when relevant:
+This project has specialized skills installed. They provide deep domain knowledge — use them when relevant:
 
 | Skill | When to use |
 |---|---|
@@ -393,6 +393,7 @@ This project has 8 specialized skills installed. They provide deep domain knowle
 | **explainer-video-guide** | Creating explainer or educational videos — structure, scripting, pacing |
 | **remotion-render** | Programmatic rendering pipelines and advanced render configuration |
 | **playwright-mcp** | Browsing the web for visual references, style inspiration, screenshots of websites |
+| **wolo-voice** | Narration in the owner's cloned voice (local GPU, Chatterbox) — scene-by-scene WAVs + timing JSON for Remotion |
 
 ### Browsing for Visual References
 
@@ -600,6 +601,6 @@ The channel owner (@WoloByte, TikTok/Instagram, Spanish) set this style for all 
 - **Look:** modern Vice City / Leonida — neon sunsets, hyper-real water reflections, volumetric light, saturated magenta / cyan / tropical orange, subtle film grain. One AI background per scene (Higgsfield `z_image`, 9:16, ~0.15 credits each) animated in Remotion (zoom/pan, light, grain). AI video clips cost ≥7.5 credits per 5 s clip, so only use them if the owner has the credits and says yes.
 - **Impact titles:** Pricedown-style → use Anton UPPERCASE with a thick black stroke and a magenta/cyan drop shadow (Pricedown itself is not downloadable here).
 - **Captions:** CapCut style — Montserrat ExtraBold, pure white, keywords highlighted neon yellow or Vice City pink, pop-in per word, synced to the voice.
-- **Voice:** owner's cloned voice (VoiceStudio OmniVoice, non-commercial). Spoken text uses phonetic spellings: "GTA seis", "Wolo Bait"; on screen show "GTA 6", "@WoloByte".
+- **Voice:** owner's cloned voice, generated locally with the **wolo-voice** skill (Chatterbox Multilingual, MIT, RTX 3060): one WAV per scene + `timing.json` whose frames drive the scene lengths. Reference clip `public/voice/ref/wolo.wav` (owner-approved; rebuild with `prep-ref "C:\Users\Marco Flores\Videos\WOLOBYTE\Audio.m4a" --start 27.85 --seconds 10` if missing). Write on-screen text ("GTA 6", "@WoloByte"); the skill speaks the phonetic forms ("GTA seis", "Wolo Bait").
 - **Close (mandatory):** always "sígueme en @WoloByte para más contenido" plus a call to action. **ASK the owner before every video which CTA to use**: comment (question to the audience) or like for part 2.
 - **Facts:** verify with sources; mark estimates/fan theories as such in the narration.
