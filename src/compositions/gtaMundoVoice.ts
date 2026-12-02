@@ -4,32 +4,32 @@ export const MUNDO_VOICE = {
   "fps": 30,
   "sampleRate": 24000,
   "language": "es",
-  "totalFrames": 1017,
-  "totalSeconds": 33.9,
+  "totalFrames": 926,
+  "totalSeconds": 30.867,
   "track": "voice/gta6-mundo-vs-gta5/voice.wav",
   "timing": [
-    129,
-    142,
-    191,
-    205,
-    169,
-    181
+    134,
+    138,
+    170,
+    182,
+    135,
+    167
   ],
   "scenes": [
     {
       "id": "hook",
       "index": 0,
       "text": "¿Qué tan grande es el mundo de GTA 6 comparado con GTA 5?",
-      "spoken": "¿Qué tan grande es el mundo de GTA seis comparado con GTA cinco?",
+      "spoken": "¿Qué tan grande es el mundo de je te a seis comparado con je te a cinco?",
       "file": "voice/gta6-mundo-vs-gta5/scene-01-hook.wav",
       "startFrame": 0,
-      "durationInFrames": 129,
+      "durationInFrames": 134,
       "speechStartFrame": 4,
-      "speechEndFrame": 121,
-      "speechSeconds": 3.899,
+      "speechEndFrame": 125,
+      "speechSeconds": 4.059,
       "take": 1,
       "takes": [
-        "voice/gta6-mundo-vs-gta5/raw/01-hook.t1.abcaf042f5.wav"
+        "voice/gta6-mundo-vs-gta5/raw/01-hook.t1.06ca1eeb33.wav"
       ],
       "seed": 11
     },
@@ -39,14 +39,14 @@ export const MUNDO_VOICE = {
       "text": "Los Santos y Blaine County fueron nuestro hogar por más de diez años.",
       "spoken": "Los Santos y Bléin Caunti fueron nuestro hogar por más de diez años.",
       "file": "voice/gta6-mundo-vs-gta5/scene-02-contexto.wav",
-      "startFrame": 129,
-      "durationInFrames": 142,
-      "speechStartFrame": 133,
-      "speechEndFrame": 262,
-      "speechSeconds": 4.317,
+      "startFrame": 134,
+      "durationInFrames": 138,
+      "speechStartFrame": 138,
+      "speechEndFrame": 263,
+      "speechSeconds": 4.176,
       "take": 1,
       "takes": [
-        "voice/gta6-mundo-vs-gta5/raw/02-contexto.t1.acc0ffdad4.wav"
+        "voice/gta6-mundo-vs-gta5/raw/02-contexto.t1.21f51ef8f3.wav"
       ],
       "seed": 11
     },
@@ -54,16 +54,16 @@ export const MUNDO_VOICE = {
       "id": "contraste",
       "index": 2,
       "text": "Rockstar dice que Leonida mide el doble que GTA 5 y tres veces Red Dead 2.",
-      "spoken": "Rockstar dice que Leónida mide el doble que GTA cinco y tres veces Red Ded dos.",
+      "spoken": "Rockstar dice que Leonida mide el doble que je te a cinco y tres veces Red Ded dos.",
       "file": "voice/gta6-mundo-vs-gta5/scene-03-contraste.wav",
-      "startFrame": 271,
-      "durationInFrames": 191,
-      "speechStartFrame": 275,
-      "speechEndFrame": 453,
-      "speechSeconds": 5.947,
+      "startFrame": 272,
+      "durationInFrames": 170,
+      "speechStartFrame": 276,
+      "speechEndFrame": 434,
+      "speechSeconds": 5.264,
       "take": 1,
       "takes": [
-        "voice/gta6-mundo-vs-gta5/raw/03-contraste.t1.cb39eefd58.wav"
+        "voice/gta6-mundo-vs-gta5/raw/03-contraste.t1.9cc2fed291.wav"
       ],
       "seed": 11
     },
@@ -71,16 +71,16 @@ export const MUNDO_VOICE = {
       "id": "inmersion",
       "index": 3,
       "text": "Seis regiones, huracanes y más de 170 especies de animales. Leonida está viva.",
-      "spoken": "Seis regiones, huracanes y más de ciento setenta especies de animales. Leónida está viva.",
+      "spoken": "Seis regiones, huracanes y más de ciento setenta especies de animales. Leonida está viva.",
       "file": "voice/gta6-mundo-vs-gta5/scene-04-inmersion.wav",
-      "startFrame": 462,
-      "durationInFrames": 205,
-      "speechStartFrame": 466,
-      "speechEndFrame": 658,
-      "speechSeconds": 6.427,
+      "startFrame": 442,
+      "durationInFrames": 182,
+      "speechStartFrame": 446,
+      "speechEndFrame": 615,
+      "speechSeconds": 5.637,
       "take": 1,
       "takes": [
-        "voice/gta6-mundo-vs-gta5/raw/04-inmersion.t1.d39538d24c.wav"
+        "voice/gta6-mundo-vs-gta5/raw/04-inmersion.t1.2c84df03d9.wav"
       ],
       "seed": 11
     },
@@ -88,16 +88,16 @@ export const MUNDO_VOICE = {
       "id": "veredicto",
       "index": 4,
       "text": "¿Entonces GTA 5 se quedó chico? Para mí, no hay comparación.",
-      "spoken": "¿Entonces GTA cinco se quedó chico? Para mí, no hay comparación.",
+      "spoken": "¿Entonces je te a cinco se quedó chico? Para mí, no hay comparación.",
       "file": "voice/gta6-mundo-vs-gta5/scene-05-veredicto.wav",
-      "startFrame": 667,
-      "durationInFrames": 169,
-      "speechStartFrame": 671,
-      "speechEndFrame": 827,
-      "speechSeconds": 5.211,
+      "startFrame": 624,
+      "durationInFrames": 135,
+      "speechStartFrame": 628,
+      "speechEndFrame": 750,
+      "speechSeconds": 4.091,
       "take": 1,
       "takes": [
-        "voice/gta6-mundo-vs-gta5/raw/05-veredicto.t1.64129637b1.wav"
+        "voice/gta6-mundo-vs-gta5/raw/05-veredicto.t1.1b21a5cf61.wav"
       ],
       "seed": 11
     },
@@ -107,14 +107,14 @@ export const MUNDO_VOICE = {
       "text": "Dale like si quieres la parte dos, y sígueme en @WoloByte para más contenido.",
       "spoken": "Dale laik si quieres la parte dos, y sígueme en Wolo Bait para más contenido.",
       "file": "voice/gta6-mundo-vs-gta5/scene-06-cierre.wav",
-      "startFrame": 836,
-      "durationInFrames": 181,
-      "speechStartFrame": 840,
-      "speechEndFrame": 1008,
-      "speechSeconds": 5.605,
+      "startFrame": 759,
+      "durationInFrames": 167,
+      "speechStartFrame": 763,
+      "speechEndFrame": 917,
+      "speechSeconds": 5.136,
       "take": 1,
       "takes": [
-        "voice/gta6-mundo-vs-gta5/raw/06-cierre.t1.7d140ee9e2.wav"
+        "voice/gta6-mundo-vs-gta5/raw/06-cierre.t1.77b3f57b6d.wav"
       ],
       "seed": 11
     }
@@ -143,347 +143,347 @@ export const MUNDO_VOICE = {
     {
       "text": "el",
       "start": 35,
-      "end": 41
+      "end": 40
     },
     {
       "text": "mundo",
-      "start": 41,
-      "end": 51
+      "start": 40,
+      "end": 50
     },
     {
       "text": "de",
-      "start": 51,
-      "end": 56
+      "start": 50,
+      "end": 55
     },
     {
       "text": "GTA 6",
-      "start": 56,
-      "end": 70
+      "start": 55,
+      "end": 72
     },
     {
       "text": "comparado",
-      "start": 70,
-      "end": 88
+      "start": 72,
+      "end": 89
     },
     {
       "text": "con",
-      "start": 88,
-      "end": 95
+      "start": 89,
+      "end": 96
     },
     {
       "text": "GTA 5?",
-      "start": 95,
-      "end": 111
+      "start": 96,
+      "end": 115
     },
     {
       "text": "Los",
-      "start": 133,
-      "end": 140
+      "start": 138,
+      "end": 145
     },
     {
       "text": "Santos",
-      "start": 140,
-      "end": 152
+      "start": 145,
+      "end": 157
     },
     {
       "text": "y",
-      "start": 152,
-      "end": 156
+      "start": 157,
+      "end": 160
     },
     {
       "text": "Blaine County",
-      "start": 156,
-      "end": 177
+      "start": 160,
+      "end": 181
     },
     {
       "text": "fueron",
-      "start": 177,
-      "end": 190
+      "start": 181,
+      "end": 193
     },
     {
       "text": "nuestro",
-      "start": 190,
-      "end": 204
+      "start": 193,
+      "end": 206
     },
     {
       "text": "hogar",
-      "start": 204,
-      "end": 214
+      "start": 206,
+      "end": 217
     },
     {
       "text": "por",
-      "start": 214,
-      "end": 221
+      "start": 217,
+      "end": 224
     },
     {
       "text": "más",
-      "start": 221,
-      "end": 228
+      "start": 224,
+      "end": 230
     },
     {
       "text": "de",
-      "start": 228,
-      "end": 234
+      "start": 230,
+      "end": 236
     },
     {
       "text": "diez",
-      "start": 234,
-      "end": 243
+      "start": 236,
+      "end": 244
     },
     {
       "text": "años.",
-      "start": 243,
-      "end": 251
+      "start": 244,
+      "end": 253
     },
     {
       "text": "Rockstar",
-      "start": 275,
-      "end": 295
+      "start": 276,
+      "end": 293
     },
     {
       "text": "dice",
-      "start": 295,
-      "end": 305
+      "start": 293,
+      "end": 302
     },
     {
       "text": "que",
-      "start": 305,
-      "end": 314
+      "start": 302,
+      "end": 310
     },
     {
       "text": "Leonida",
-      "start": 314,
-      "end": 331
+      "start": 310,
+      "end": 325
     },
     {
       "text": "mide",
-      "start": 331,
-      "end": 342
+      "start": 325,
+      "end": 334
     },
     {
       "text": "el",
-      "start": 342,
-      "end": 349
+      "start": 334,
+      "end": 340
     },
     {
       "text": "doble",
-      "start": 349,
-      "end": 362
+      "start": 340,
+      "end": 351
     },
     {
       "text": "que",
-      "start": 362,
-      "end": 371
+      "start": 351,
+      "end": 359
     },
     {
       "text": "GTA 5",
-      "start": 371,
-      "end": 390
+      "start": 359,
+      "end": 379
     },
     {
       "text": "y",
-      "start": 390,
-      "end": 394
+      "start": 379,
+      "end": 383
     },
     {
       "text": "tres",
-      "start": 394,
-      "end": 405
+      "start": 383,
+      "end": 393
     },
     {
       "text": "veces",
-      "start": 405,
-      "end": 418
+      "start": 393,
+      "end": 404
     },
     {
       "text": "Red Dead 2.",
-      "start": 418,
-      "end": 440
+      "start": 404,
+      "end": 423
     },
     {
       "text": "Seis",
-      "start": 466,
-      "end": 476
+      "start": 446,
+      "end": 454
     },
     {
       "text": "regiones,",
-      "start": 476,
-      "end": 493
+      "start": 454,
+      "end": 469
     },
     {
       "text": "huracanes",
-      "start": 498,
-      "end": 517
+      "start": 474,
+      "end": 491
     },
     {
       "text": "y",
-      "start": 517,
-      "end": 521
+      "start": 491,
+      "end": 495
     },
     {
       "text": "más",
-      "start": 521,
-      "end": 529
+      "start": 495,
+      "end": 501
     },
     {
       "text": "de",
-      "start": 529,
-      "end": 534
+      "start": 501,
+      "end": 506
     },
     {
       "text": "170",
-      "start": 534,
-      "end": 561
+      "start": 506,
+      "end": 530
     },
     {
       "text": "especies",
-      "start": 561,
-      "end": 578
+      "start": 530,
+      "end": 545
     },
     {
       "text": "de",
-      "start": 578,
-      "end": 584
+      "start": 545,
+      "end": 550
     },
     {
       "text": "animales.",
-      "start": 584,
-      "end": 601
+      "start": 550,
+      "end": 565
     },
     {
       "text": "Leonida",
-      "start": 612,
-      "end": 628
+      "start": 575,
+      "end": 588
     },
     {
       "text": "está",
-      "start": 628,
-      "end": 637
+      "start": 588,
+      "end": 597
     },
     {
       "text": "viva.",
-      "start": 637,
-      "end": 647
+      "start": 597,
+      "end": 605
     },
     {
       "text": "¿Entonces",
-      "start": 671,
-      "end": 690
+      "start": 628,
+      "end": 642
     },
     {
       "text": "GTA 5",
-      "start": 690,
-      "end": 708
+      "start": 642,
+      "end": 660
     },
     {
       "text": "se",
-      "start": 708,
-      "end": 715
+      "start": 660,
+      "end": 664
     },
     {
       "text": "quedó",
-      "start": 715,
-      "end": 727
+      "start": 664,
+      "end": 674
     },
     {
       "text": "chico?",
-      "start": 727,
-      "end": 740
+      "start": 674,
+      "end": 683
     },
     {
       "text": "Para",
-      "start": 752,
-      "end": 763
+      "start": 693,
+      "end": 701
     },
     {
       "text": "mí,",
-      "start": 763,
-      "end": 769
+      "start": 701,
+      "end": 706
     },
     {
       "text": "no",
-      "start": 775,
-      "end": 781
+      "start": 710,
+      "end": 715
     },
     {
       "text": "hay",
-      "start": 781,
-      "end": 790
+      "start": 715,
+      "end": 721
     },
     {
       "text": "comparación.",
-      "start": 790,
-      "end": 815
+      "start": 721,
+      "end": 740
     },
     {
       "text": "Dale",
-      "start": 840,
-      "end": 850
+      "start": 763,
+      "end": 772
     },
     {
       "text": "like",
-      "start": 850,
-      "end": 860
+      "start": 772,
+      "end": 781
     },
     {
       "text": "si",
-      "start": 860,
-      "end": 866
+      "start": 781,
+      "end": 787
     },
     {
       "text": "quieres",
-      "start": 866,
-      "end": 882
+      "start": 787,
+      "end": 801
     },
     {
       "text": "la",
-      "start": 882,
-      "end": 888
+      "start": 801,
+      "end": 807
     },
     {
       "text": "parte",
-      "start": 888,
-      "end": 900
+      "start": 807,
+      "end": 818
     },
     {
       "text": "dos,",
-      "start": 900,
-      "end": 908
+      "start": 818,
+      "end": 825
     },
     {
       "text": "y",
-      "start": 914,
-      "end": 918
+      "start": 831,
+      "end": 835
     },
     {
       "text": "sígueme",
-      "start": 918,
-      "end": 934
+      "start": 835,
+      "end": 849
     },
     {
       "text": "en",
-      "start": 934,
-      "end": 940
+      "start": 849,
+      "end": 855
     },
     {
       "text": "@WoloByte",
-      "start": 940,
-      "end": 958
+      "start": 855,
+      "end": 871
     },
     {
       "text": "para",
-      "start": 958,
-      "end": 968
+      "start": 871,
+      "end": 880
     },
     {
       "text": "más",
-      "start": 968,
-      "end": 976
+      "start": 880,
+      "end": 888
     },
     {
       "text": "contenido.",
-      "start": 976,
-      "end": 996
+      "start": 888,
+      "end": 906
     }
   ],
   "captionsApprox": true

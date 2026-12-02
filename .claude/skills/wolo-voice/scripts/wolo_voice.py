@@ -28,12 +28,14 @@ import numpy as np
 BUILTIN_PRONOUNCE = {
     "@WoloByte": "Wolo Bait",
     "WoloByte": "Wolo Bait",
-    "GTA 6": "GTA seis",
-    "GTA VI": "GTA seis",
-    "GTA 5": "GTA cinco",
-    "GTA V": "GTA cinco",
-    "GTA 4": "GTA cuatro",
-    "GTA IV": "GTA cuatro",
+    # Owner-approved spelling: the model says "CTA" for plain "GTA"; "je te a" gives the Spanish letter G.
+    "GTA 6": "je te a seis",
+    "GTA VI": "je te a seis",
+    "GTA 5": "je te a cinco",
+    "GTA V": "je te a cinco",
+    "GTA 4": "je te a cuatro",
+    "GTA IV": "je te a cuatro",
+    "GTA": "je te a",
 }
 
 CHUNK_CHARS = 260          # longer scene texts are split at sentence ends (model cap is ~40 s per call)
@@ -162,8 +164,80 @@ def approx_captions(display: str, pronounce: dict[str, str], start_f: int, end_f
 # ---------------------------------------------------------------- model
 _MODEL = None
 
+# Single-language finetunes (Chatterbox Multilingual V3 Single Language Pack, MIT). Their HF repos ship only the
+# T3 + S3Gen weights, so they are merged with the shared files of the base repo into one local folder.
+LANGUAGE_PACKS = {
+    "es-latam": ("ResembleAI/Chatterbox-Multilingual-es-mx-latam", "t3_es_mx_latam.safetensors"),
+    "es-es": ("ResembleAI/Chatterbox-Multilingual-es-es", "t3_es_es.safetensors"),
+}
 
-def load_model(t3_model: str | None):
+
+def _link_or_copy(src: Path, dst: Path) -> None:
+    if dst.exists():
+        return
+    try:
+        os.link(src, dst)
+    except OSError:
+        shutil.copy2(src, dst)
+
+
+def language_pack_dir(name: str, decoder: str = "v3") -> Path:
+    from huggingface_hub import snapshot_download
+
+    repo, t3_file = LANGUAGE_PACKS[name]
+    token = os.getenv("HF_TOKEN")
+    print(f"Preparing language pack {name} ({repo}, ~2.5 GB on first run)...")
+    base = Path(snapshot_download("ResembleAI/chatterbox", allow_patterns=["ve.pt", "conds.pt", "Cangjie5_TC.json"], token=token))
+    pack = Path(snapshot_download(repo, allow_patterns=[t3_file, "s3gen_v3.pt", "grapheme_mtl_merged_expanded_v1.json"], token=token))
+    home = Path(os.getenv("WOLO_VOICE_HOME", Path.home() / ".wolo-voice"))
+    out = home / "models" / (name if decoder == "v3" else f"{name}-{decoder}")
+    out.mkdir(parents=True, exist_ok=True)
+    for f in ("ve.pt", "conds.pt", "Cangjie5_TC.json"):
+        _link_or_copy(base / f, out / f)
+    _link_or_copy(pack / t3_file, out / t3_file)
+    _link_or_copy(pack / "grapheme_mtl_merged_expanded_v1.json", out / "grapheme_mtl_merged_expanded_v1.json")
+    if decoder == "base":  # the general multilingual model's decoder, for A/B against the pack's V3 one
+        base_dec = Path(snapshot_download("ResembleAI/chatterbox", allow_patterns=["s3gen.pt"], token=token))
+        _link_or_copy(base_dec / "s3gen.pt", out / "s3gen.pt")
+    else:
+        _link_or_copy(pack / "s3gen_v3.pt", out / "s3gen.pt")  # from_local expects s3gen.pt
+    return out
+
+
+def load_language_pack(ckpt: Path, t3_file: str, device: str):
+    """Same as ChatterboxMultilingualTTS.from_local, except the V3 S3Gen checkpoint is loaded non-strictly:
+    it omits two buffers (mel filters, STFT window) that S3Gen computes itself in __init__. Anything else missing
+    is still an error."""
+    import torch
+    from safetensors.torch import load_file
+    from chatterbox.mtl_tts import ChatterboxMultilingualTTS, Conditionals, MTLTokenizer
+    from chatterbox.models.s3gen import S3Gen
+    from chatterbox.models.t3 import T3
+    from chatterbox.models.t3.modules.t3_config import T3Config
+    from chatterbox.models.voice_encoder import VoiceEncoder
+
+    loc = None if device == "cuda" else torch.device("cpu")
+    ve = VoiceEncoder()
+    ve.load_state_dict(torch.load(ckpt / "ve.pt", map_location=loc, weights_only=True))
+    ve.to(device).eval()
+    t3 = T3(T3Config.multilingual())
+    state = load_file(ckpt / t3_file)
+    if "model" in state.keys():
+        state = state["model"][0]
+    t3.load_state_dict(state)
+    t3.to(device).eval()
+    s3gen = S3Gen()
+    res = s3gen.load_state_dict(torch.load(ckpt / "s3gen.pt", map_location=loc, weights_only=True), strict=False)
+    tolerated = {"tokenizer._mel_filters", "tokenizer.window"}
+    if set(res.missing_keys) - tolerated or res.unexpected_keys:
+        raise RuntimeError(f"S3Gen checkpoint mismatch: missing={res.missing_keys} unexpected={res.unexpected_keys}")
+    s3gen.to(device).eval()
+    tokenizer = MTLTokenizer(str(ckpt / "grapheme_mtl_merged_expanded_v1.json"))
+    conds = Conditionals.load(ckpt / "conds.pt", map_location=loc).to(device) if (ckpt / "conds.pt").exists() else None
+    return ChatterboxMultilingualTTS(t3, s3gen, ve, tokenizer, device, conds=conds)
+
+
+def load_model(t3_model: str | None, decoder: str = "v3"):
     global _MODEL
     if _MODEL is not None:
         return _MODEL
@@ -173,6 +247,11 @@ def load_model(t3_model: str | None):
     device = "cuda" if torch.cuda.is_available() else "cpu"
     if device == "cpu":
         print("WARNING: CUDA not available, running on CPU (very slow). Run scripts/setup.ps1 again.")
+    if t3_model in LANGUAGE_PACKS:
+        ckpt = language_pack_dir(t3_model, decoder)
+        print(f"Loading Chatterbox {t3_model} on {device}...")
+        _MODEL = load_language_pack(ckpt, LANGUAGE_PACKS[t3_model][1], device)
+        return _MODEL
     kwargs = {}
     if t3_model and "t3_model" in inspect.signature(ChatterboxMultilingualTTS.from_pretrained).parameters:
         kwargs["t3_model"] = t3_model
@@ -265,12 +344,14 @@ def cmd_generate(args) -> None:
     out_dir = Path(spec.get("outDir", f"public/voice/{name}"))
     raw_dir = out_dir / "raw"
     raw_dir.mkdir(parents=True, exist_ok=True)
-    defaults = {"exaggeration": 0.5, "cfgWeight": 0.5, "temperature": 0.8, "seed": 7, **spec.get("defaults", {})}
+    defaults = {"exaggeration": 0.75, "cfgWeight": 0.3, "temperature": 0.9, "seed": 7,  # owner-approved (less robotic)
+                **spec.get("defaults", {})}
     pad_start = float(spec.get("padStart", 0.15))
     pad_end = float(spec.get("padEnd", 0.35))
     min_scene = float(spec.get("minSceneSeconds", 0))
     lufs = float(spec.get("lufs", -16))
-    t3_model = spec.get("model", "v3")
+    t3_model = spec.get("model", "es-latam")
+    decoder = spec.get("decoder", "v3")  # language packs only: "v3" (pack's own) or "base"
     pronounce = {**BUILTIN_PRONOUNCE, **spec.get("pronounce", {})}
     ref_hash = file_sha(ref)
     only = set(args.only.split(",")) if args.only else None
@@ -289,13 +370,14 @@ def cmd_generate(args) -> None:
         take_files = []
         for take in range(1, n_takes + 1):
             seed = int(params["seed"]) + 1000 * (take - 1)
-            key = sha(json.dumps([spoken, lang, ref_hash, t3_model, params, seed], ensure_ascii=False))
+            ident = [spoken, lang, ref_hash, t3_model, params, seed] + ([decoder] if decoder != "v3" else [])
+            key = sha(json.dumps(ident, ensure_ascii=False))
             raw = raw_dir / f"{idx + 1:02d}-{sid}.t{take}.{key}.wav"
             want = only is None or sid in only
             if raw.exists() and not (args.force and want):
                 pass
             elif take == chosen or (want and take <= args.takes):
-                model = load_model(t3_model)
+                model = load_model(t3_model, decoder)
                 print(f"[{idx + 1}/{len(scenes)}] {sid} take {take}: {spoken}")
                 wav = synth(model, spoken, lang, ref, params, seed)
                 sf.write(raw, wav, model.sr)

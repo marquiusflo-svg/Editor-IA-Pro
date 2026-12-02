@@ -35,7 +35,7 @@ Only clone the **owner's own voice** (or a voice whose owner gave consent). Neve
    Same language as the output matters: a Spanish reference avoids a foreign accent.
 3. **Write the voice script** `voice-scripts/<video>.json`, one entry per scene (house style: 6 scenes, ~5 s,
    hook → context → contrast → immersion → question/verdict → close). Write `text` as it should look **on
-   screen** ("GTA 6", "@WoloByte"); spoken forms are applied automatically ("GTA seis", "Wolo Bait", "GTA cinco"…).
+   screen** ("GTA 6", "@WoloByte"); spoken forms are applied automatically ("je te a seis", "Wolo Bait", "je te a cinco"…). Plain "GTA" is read as "CTA" by the model; "je te a" is the owner-approved spelling.
    Extra fixes go in `"pronounce"`; a whole different spoken line goes in `"say"`. Before writing the close,
    ASK the owner which CTA (comment question or like for part 2), as CLAUDE.md requires.
 4. **Generate**
@@ -69,14 +69,14 @@ Only clone the **owner's own voice** (or a voice whose owner gave consent). Neve
 
 | Key | Default | Effect |
 |---|---|---|
-| `exaggeration` | 0.5 | emotion/energy. Hook and close: 0.6-0.75. Above ~0.8 gets unstable and faster |
-| `cfgWeight` | 0.5 | adherence/pacing. Lower (0.3-0.4) = slower, more natural with high exaggeration; 0 if the reference is not Spanish |
-| `temperature` | 0.8 | variation. 0.6-0.7 if takes are erratic |
+| `exaggeration` | 0.75 | emotion/energy (owner-approved: less robotic). Above ~0.85 gets unstable and faster |
+| `cfgWeight` | 0.3 | adherence/pacing. Low (0.3) = looser, more human rhythm; 0 if the reference is not Spanish |
+| `temperature` | 0.9 | variation. Lower to 0.7-0.8 if takes come out erratic |
 | `seed` | 7 | same seed + same text = same take |
 | `padStart` / `padEnd` | 0.15 / 0.35 s | silence before/after each line inside its scene (breathing room for cuts) |
 | `minSceneSeconds` / `minFrames` | 0 | force a scene to last at least this long (e.g. the close holding the CTA) |
 | `lufs` | -16 | loudness of each line (TikTok/IG voice level) |
-| `model` | `v3` | Chatterbox multilingual checkpoint (`v2`/`v3`); ignored if the installed version lacks it |
+| `model` | `es-latam` | `es-latam` = Latin American Spanish finetune (owner-approved; no Spain accent). `es-es` = Spain. `v3`/`v2` = general multilingual (sounds Spain-Spanish) |
 
 ## timing.json
 
@@ -107,5 +107,5 @@ scenes they read fine; if the owner wants exact karaoke sync, transcribe `voice.
 - Out of memory: close other GPU apps (games, OBS, Stable Diffusion); the model needs ~5-7 GB.
 - Accent sounds foreign: the reference is not Spanish or is noisy → new reference, or `cfgWeight` 0-0.3.
 - Words skipped/repeated or trailing noise: re-roll with `--takes 3`, lower `temperature`, shorten the line.
-- Odd pronunciation of names/English words: add a phonetic spelling in `"pronounce"` ("Leonida": "Leónida",
+- Odd pronunciation of names/English words: add a phonetic spelling in `"pronounce"` ("Red Dead 2": "Red Ded dos",
   "hype": "jaip").
